@@ -338,11 +338,13 @@ var ReaderPane=(()=>{
    debounce=setTimeout(async()=>{
     if(!valid(m))return;
     try{
-     const texts=selection?[selection]:await ReaderText.paragraphs(reader,page);
+     const texts=selection?await ReaderText.selection(reader,page,selection):await ReaderText.paragraphs(reader,page);
      if(!valid(m))return;
-     if(!texts.length){m.busy=false;update(m,'本页没有可提取的文字。扫描页需先做 OCR。');return}
+     if(!texts.length){m.busy=false;update(m,selection?'只选中了页边行号，请重新选中正文。':'本页没有可提取的文字。扫描页需先做 OCR。');return}
      m.rows=texts.map(text=>{
       const box=make('div','','pair',leftDoc),zh=make('p','','zh',leftDoc),button=make('button','翻译这段','',leftDoc);
+      if (/^(?:abstract|summary|key\s*words?|highlights|introduction|results|discussion|conclusions?|references|figure legends|materials and methods|methods|acknowledg[e]?ments?|funding|author contributions?)\s*[:.]?$/i.test(text))
+       box.classList.add('section-title');
       const row={box,text,zh,button,value:''};
       button.onclick=()=>submit(m,[row]);
       box.append(make('p',text,'original',leftDoc),zh,button);$('pairs').append(box);
@@ -353,7 +355,7 @@ var ReaderPane=(()=>{
      if(!valid(m))return;
      m.rows.forEach((r,i)=>r.value=values[i]);
      m.busy=false;update(m);
-     if(selection&&!values[0])await submit(m,m.rows);
+     if(selection)await submit(m,m.rows.filter(r=>!r.value));
     }catch(e){if(valid(m)){m.busy=false;update(m,e.message||'暂时无法提取本页文字，请在 PDF 中选中原文后翻译。')}}
    },selection?0:130);
   }
@@ -456,4 +458,3 @@ var ReaderPane=(()=>{
  }
  return {start,stop,selection};
 })();
-

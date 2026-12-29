@@ -5,6 +5,10 @@ var ReadTranslate=(()=>{
  const WIDTH=4500,COUNT=24,MAXFILE=32*1024*1024;
  let queue=Promise.resolve();
  const valid=s=>typeof s==='string'&&s.length<=36000&&!!s.trim()&&!s.includes('\0');
+ // Some models move a sentence into the previous JSON field and
+ // return only its line number. Never reuse such a receipt for prose.
+ const usable=(source,value)=>valid(value)&&
+  !(/[A-Za-z]{3,}[\s\S]*[A-Za-z]{3,}/.test(source)&&!/\p{L}/u.test(value));
  function digest(text){
   const Encoder=Zotero.getMainWindow().TextEncoder;
   const bytes=new Encoder().encode(text),hash=Components.classes['@mozilla.org/security/hash;1'].createInstance(Components.interfaces.nsICryptoHash);
@@ -48,8 +52,8 @@ var ReadTranslate=(()=>{
    return doc.rows
   }catch{throw Error('本机译文缓存暂时无法读取，未提交翻译。')}
  }
- function assemble({lines},rows){
-  if(lines.some(keys=>keys.some(k=>!valid(rows[k]))))return null;
+ function assemble({lines,unique},rows){
+  if(lines.some(keys=>keys.some(k=>!usable(unique.get(k),rows[k]))))return null;
   return lines.map(keys=>keys.map(k=>rows[k]).join(''))
  }
  async function cached(opts){
@@ -62,13 +66,13 @@ var ReadTranslate=(()=>{
   return partial(plan,rows)
  }
  function partial(plan,rows){
-  return plan.lines.map(keys=>keys.every(k=>valid(rows[k]))?keys.map(k=>rows[k]).join(''):'')
+  return plan.lines.map(keys=>keys.every(k=>usable(plan.unique.get(k),rows[k]))?keys.map(k=>rows[k]).join(''):'')
  }
  function batches(unique,rows){
   const all=[];
   let batch=[],size=0;
   for(const [key,text] of unique){
-   if(valid(rows[key]))continue;
+   if(usable(text,rows[key]))continue;
    if(batch.length>=COUNT||size+text.length>WIDTH){batch=[];size=0}
    if(!batch.length)all.push(batch);
    batch.push([key,text]);size+=text.length
@@ -113,7 +117,11 @@ var ReadTranslate=(()=>{
    progress('翻译中 · '+(i+1)+' / '+jobs.length+' 批');
    if(!present())return null;
    const {values,micro}=await submit(batch.map(x=>x[1]));
-   batch.forEach(([key],n)=>{rows[key]=values[n].trim()});
+   let missed=0;
+   batch.forEach(([key,text],n)=>{
+    if(usable(text,values[n]))rows[key]=values[n].trim();
+    else missed++;
+   });
    // Persist even when the user changed pages while this request ran.
    try{
     const data=JSON.stringify({version:1,rows});
@@ -124,6 +132,7 @@ var ReadTranslate=(()=>{
    // Publish complete paragraphs only, after the atomic cache write. A later
    // failure must not hide earlier batches or make them eligible for retry.
    if(onBatch&&present())onBatch(partial(plan,rows),micro);
+   if(missed)throw Error(missed+' 段只返回数字或符号。有效译文已保存，可单独重译缺失的段落。');
   }
   return present()?assemble(plan,rows):null
  }

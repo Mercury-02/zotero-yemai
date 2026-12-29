@@ -1,5 +1,18 @@
 """Shiye. All inference, storage and HTTP endpoints are local to this computer."""
-import os, sys, argparse, json, threading, secrets, socket, time, re, traceback
+import sys
+
+# A radar job never opens the writer, its database or the local HTTP service.
+# Dispatch before the normal application's exception dialog is registered.
+if __name__ == "__main__" and "--radar-rank" in sys.argv[1:]:
+    if len(sys.argv) != 3 or sys.argv[1] != "--radar-rank":
+        sys.exit(2)
+    try:
+        from radar_rank import run_job
+        sys.exit(run_job(sys.argv[2]))
+    except Exception:
+        sys.exit(1)
+
+import os, argparse, json, threading, secrets, socket, time, re, traceback
 import urllib.parse, webbrowser
 import citationruntime
 from pathlib import Path

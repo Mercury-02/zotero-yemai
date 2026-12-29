@@ -43,6 +43,11 @@ user.js
 local-settings.json
 zotero-index-v1.json
 writer-csl.json
+**/jun-radar/
+radar.json
+jr-radar-*.json
+jr-radar-*.result
+jr-radar-e5-*.bin
 # Local editing
 .idea/
 .vscode/

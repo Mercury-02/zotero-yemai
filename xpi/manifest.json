@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "叶脉 · 科研工作台",
   "author": "Mercury-02",
-  "version": "2.9.7",
+  "version": "2.9.9",
   "description": "在 Zotero 主界面检索图版、论文和解读笔记。支持 PDF 原文与解读并排阅读、逐段对照翻译、每日选读、新入库论文自动解读、SOP 管理和拾页写作。",
   "icons": {
     "48": "leaf.svg",

@@ -60,13 +60,18 @@ Windows x64 发行包内含 `YeMaiReview.exe`，其中包含解释器、所需�
 | `--provider` | 标准输入为包含 `op`、`profile` 和可选 `key` 的 JSON。解读操作支持 `status`、`verify`、`save`、`clear`。翻译操作使用 `translation-status`、`translation-save`、`translation-clear`，此时 `profile` 必须为 `null`。标准输出只包含状态或错误。 |
 | `--review <工作目录>` | 读取已核验的任务和原文，按所选模式处理并生成回执。可附加 `--restore` 只恢复已有缓存。 |
 | `--translate <任务文件>` | 在宿主确认外发后翻译选段或多个段落，结果在同目录的 `.result` 文件中。 |
+| `--radar-expand <任务文件>` | 优先使用已保存的 OpenAI 官方解读密钥，未保存时沿用旧版 OpenAI 凭据，对当前检索问题和主题做一次智能扩词，返回英文检索短语及同义词组。 |
+
+扩词任务文件名为 `jr-radar-<UUID>.json`，只接受 `query` 和 `topic` 两个字符串字段。问题最多 512 字符，主题最多 80 字符，可留空。宿主无需提供文库、原文、草稿或密钥。扩词组件会向 OpenAI 发送问题和主题，设置 `store=false`，不会使用翻译专用密钥或其他厂商的凭据。
+
+读取同名 `.result` 文件中的 `ok` 判断成功与否。成功时 `english` 是英文短语，`groups` 为 1 到 6 个概念，每组带有 `label` 和 `terms`。同组短语可替代使用。模型用量以 `micro` 记录，单位为微美元。无可信用量时为 `null`，明确未提交或被拒绝时为零。若服务给出用量但返回格式失效，失败回执也保留费用估算。组件不会自动重试或覆盖已有回执。
 
 ## 离线测试
 
 在仓库根目录执行。源码测试依赖开发者电脑上的 Windows x64 和 Python 3.12，使用临时目录、合成 PDF、模拟服务和临时 DPAPI 凭据。
 
 ```powershell
-foreach ($suite in 'test_local', 'test_stream', 'test_providers', 'test_portable') {
+foreach ($suite in 'test_local', 'test_stream', 'test_providers', 'test_portable', 'test_radar_expand') {
     python -I -S -B -X utf8 ".\legacy-local\$suite.py" -v
     if ($LASTEXITCODE -ne 0) { throw $suite }
 }

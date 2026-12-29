@@ -762,14 +762,14 @@ function configure(k,v){Services.prefs.setStringPref(pref+k,String(v))}
 async function radarRead(){
  try{return JSON.parse(await IOUtils.readUTF8(join(home(),'radar.json')))}catch{return null}
 }
-async function radar(options,progress){
+async function radar(options,progress,previous){
  if(running)throw Error('文献雷达正在检索。请稍候。');
  running=true;
  try{
-  let prev=await radarRead();
-  const result=await Harvest.search({...options,round:Math.floor(Date.now()/86400000),recent:prev?.items?.slice(0,5).map(p=>p.topic)||[]},progress);
+  let prev=previous||await radarRead();
+  const result=options.v===2?await Radar.search(options,progress,prev):await Harvest.search({...options,round:Math.floor(Date.now()/86400000),recent:prev?.items?.slice(0,5).map(p=>p.topic)||[]},progress);
   const obj={...result,time:Date.now(),options};
-  if(obj.sources.length){
+  if(obj.sources.length&&!options.trace){
    await IOUtils.makeDirectory(home(),{ignoreExisting:true,createAncestors:true});
    await saveText(join(home(),'radar.json'),JSON.stringify(obj))
   }

@@ -1,4 +1,4 @@
-"""CLI for the bundled, standalone Windows review and translation component."""
+"""CLI for the bundled, standalone Windows review, translation and search worker."""
 import json
 import os
 from pathlib import Path
@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 if not getattr(sys, "frozen", False):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+import radar_expand
 import translate
 import review
 
@@ -91,6 +92,8 @@ def main(argv):
         return review.main(local_path(rest[0]).resolve(strict=True), restore=len(rest) == 2)
     if mode == "--translate" and len(rest) == 1:
         return translate.main(local_path(rest[0]))
+    if mode == "--radar-expand" and len(rest) == 1:
+        return radar_expand.main(local_path(rest[0]))
     if mode == "--realpaths" and not rest:
         realpaths()
         return 0

@@ -288,10 +288,16 @@ def read_response(response):
         used=0
 
 
-def request(payload,*,translation=False):
+def request(payload,*,translation=False,radar=False):
     check=payload is None
     body=None if check else json.dumps({**payload,"stream":True},ensure_ascii=False).encode("utf8")
-    if translation:
+    if radar:
+        # Fixed OpenAI endpoint. Do not use the translation-only credential
+        # or another provider, including custom OpenAI-compatible services.
+        key,_=stored({"vendor":"openai","base":""})
+        if not key:
+            raise Rejected("未配置 OpenAI 解读密钥。")
+    elif translation:
         key=translation_credential()[0]
         if not key:
             raise Rejected("请先在设置与备份中配置 OpenAI 翻译密钥。")
@@ -315,8 +321,8 @@ def request(payload,*,translation=False):
         if response.status!=200:
             raise ValueError()
         reply=read_response(response)
-        if translation and len(key)>=8 and key in json.dumps(reply,ensure_ascii=False):
-            raise ValueError("invalid translation")
+        if (translation or radar) and len(key)>=8 and key in json.dumps(reply,ensure_ascii=False):
+            raise ValueError("invalid service response")
         return reply
     finally:
         link.close()

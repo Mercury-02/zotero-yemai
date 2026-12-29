@@ -48,12 +48,16 @@ var LocalRuntime = (() => {
  const engine=()=>JR.engine('YeMaiReview');
  // Subprocess uses pipes and no shell. The worker accepts a fixed set of
  // operations, with secrets only in JSON on stdin and files for large jobs.
- async function invoke(args,data,limit){
+ async function invoke(args,data,limit,writer=false){
   const {Subprocess}=ChromeUtils.importESModule('resource://gre/modules/Subprocess.sys.mjs');
-  const exe=await engine();
+  const exe=writer?await JR.engine('Shiye'):await engine();
   let child,timer,expired=false;
   try{
-   child=await Subprocess.call({command:exe,arguments:['--root',root(),...args],stderr:'ignore'});
+   child=await Subprocess.call({command:exe,arguments:writer?args:['--root',root(),...args],stderr:'pipe'});
+   // Drain stderr concurrently and discard it. A desktop launch may have
+   // no valid standard error handle, even though a test host has one.
+   const drain=async()=>{try{while((await child.stderr.readString()).length){}}catch{}};
+   void drain();
    timer=setTimeout(()=>{expired=true;try{child.kill()}catch{}},limit);
    if(data!==undefined)await child.stdin.write(JSON.stringify(data));
    await child.stdin.close();
@@ -89,5 +93,34 @@ var LocalRuntime = (() => {
   if((await invoke(['--translate',job],undefined,720000)).exitCode!==0)
     throw Error('翻译组件未能完成任务，请先检查本机配置与用量。');
  }
- return {appData,local,root,papers,legacy,engine,json,review,translate};
+ async function radar(op,data){
+  const writer=op==='--radar-rank';
+  if(!writer){
+   if(op!=='--radar-expand')throw Error('未知的文献雷达操作。');
+   if(lab())return {ok:false,error:'隔离环境未启用在线扩词。'};
+   let status;
+   try{status=await ReviewConfig.status({...ReviewConfig.vendors.openai,vendor:'openai'})}
+   catch{return {ok:false,error:'无法读取 OpenAI 解读密钥，未提交扩词。'}}
+   if(!status.configured)return {ok:false,error:'未配置 OpenAI 解读密钥。'};
+   const note='将使用'+(status.legacy?'旧版 OpenAI 密钥':'已保存的 OpenAI 解读密钥')+
+    '调用 GPT-5.4 mini，按用量单独计费，不计入每日解读预算。仅向模型发送以下检索词和主题。'+
+    '\n\n'+data.query+(data.topic?'\n主题　'+data.topic:'')+
+    '\n\n取消将改用本地词表继续检索，关键词仍会发送到已启用的文献数据库。';
+   if(!Services.prompt.confirm(Zotero.getMainWindow(),'文献雷达 · 确认在线扩词',note))
+    return {ok:false,error:'已取消在线扩词。'};
+  }
+  const dir=join(PathUtils.profileDir,'jun-radar');
+  await IOUtils.makeDirectory(dir,{ignoreExisting:true});
+  const base=join(dir,'jr-radar-'+Services.uuid.generateUUID().toString().slice(1,-1));
+  const input=base+'.json',output=base+'.result';
+  try{
+   await IOUtils.writeUTF8(input,JSON.stringify(data),{mode:'create'});
+   await invoke([op,input],undefined,writer?300000:155000,writer);
+   if(!await IOUtils.exists(output))throw Error('检索组件未返回结果。');
+   return JSON.parse(await IOUtils.readUTF8(output));
+  }finally{
+   for(const file of [input,output])try{await IOUtils.remove(file,{ignoreAbsent:true})}catch{}
+  }
+ }
+ return {radar,appData,local,root,papers,legacy,engine,json,review,translate};
 })();

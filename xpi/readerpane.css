@@ -125,3 +125,9 @@ button,select{padding:5px}header img{width:18px;height:18px}
  .point dt{display:inline-block;padding:2px 9px;margin-bottom:5px}
  #article .panel-title{margin-bottom:8px}
 }
+
+/* Keep section headings visually separate from bilingual body text. */
+.pair.section-title{padding:17px 0 8px;border-bottom:0}
+.pair.section-title .original{font-weight:600;color:var(--head);line-height:1.35}
+.pair.section-title .zh{font-size:15px;font-weight:600;line-height:1.5;margin-top:5px;color:var(--accent)}
+.pair.section-title + .pair{padding-top:6px}

@@ -1,0 +1,29 @@
+/* Controls share the reader's light and dark palettes. */
+#app[data-page=radar] .radarBar {background:var(--card);padding:16px 18px 12px}
+.radarBar .rdSearch #query {font-size:14px;min-width:min(340px,100%)}
+.radarBar .rdControls {margin-top:10px;gap:8px}
+.radarBar .rdControls>* {min-height:33px}
+.rdControls input[type=number],.rdAdvanced input[type=number] {width:96px;flex:none;min-width:0;padding:6px 9px}
+.rdGuide,.rdReport {margin-top:9px;font-size:12.5px}
+.rdGuide summary,.rdReport summary {color:var(--muted)}
+.rdReport summary:hover,.rdGuide summary:hover {color:var(--green)}
+.rdMeta {padding:16px 2px 12px;border-bottom:1px solid var(--line)}
+.rdMeta>strong {color:var(--ink);font-size:15px;line-height:1.65}
+.rdMeta>small {display:block;margin-top:4px;font-size:12.5px}
+.rdMeta>button {margin-right:10px}
+.rdTerms {display:grid;grid-template-columns:minmax(110px,18%) 1fr;gap:10px;padding:4px 0}
+.rdTerms strong,.rdEvidence span,.rdFilter strong,#radarProgress {color:var(--green)}
+.rdReport p {font-size:14px}
+.rdFilter,.rdAdvanced {margin:12px 0;gap:10px}
+.rdFilter select,.rdFilter button {min-height:33px}
+.rdAdvanced {padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.rdEvidence {display:flex;gap:4px 14px;align-items:baseline;flex-wrap:wrap;margin-top:6px;font-size:12.5px}
+.rdEvidence:empty,#radarProgress:empty {display:none}
+#view .rdRelated button.text {display:block;max-width:100%;text-align:left;line-height:1.6;padding:5px 7px;white-space:normal;overflow-wrap:anywhere}
+#view .rdRelated {margin:7px 0 0}
+.rdMore {display:flex;justify-content:center;padding:10px}
+@media(max-width:870px){
+ .radarBar .rdSearch #query {flex-basis:100%}
+ .rdFilter .push,.rdControls .push {display:none}
+ .rdTerms {grid-template-columns:1fr;gap:2px}
+}

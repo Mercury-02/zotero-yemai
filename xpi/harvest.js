@@ -33,6 +33,9 @@ var Harvest = (function () {
   const cloneTopics=rows=>rows.map(t=>({...t,terms:t.terms.slice()}));
   const defaults=()=>({sources:sourceIDs.slice(),topics:cloneTopics(presets),enabled:presetIDs.slice()});
 
+  function sensitive(value) {
+    return /(?:sk-[a-z0-9_.-]{8,}|bearer\s+\S+|(?:api[_ -]?key|password|access[_ -]?token)\s*[:=]|(?:^|\s)[a-z]:[\\/]|\\\\|[^\s@]+@[^\s@]+\.\w+|\w+:\/\/)/i.test(value.normalize("NFKC"));
+  }
   function validate(value) {
     if(!value||typeof value!=="object"||Array.isArray(value))throw Error("检索设置格式有误。");
     function selection(ids,known,empty,invalid) {
@@ -49,6 +52,7 @@ var Harvest = (function () {
       if(!base&&(typeof id!=="string"||!/^U[0-9]{1,20}$/.test(id)))throw Error("自定义主题编号无效。");
       if(entries.has(id))throw Error("研究主题编号重复。");
       const name=typeof row.name==="string"?row.name.trim().replace(/\s+/g," "):"";
+      if(sensitive(name))throw Error("主题名称不能包含密钥、邮箱、网址或文件路径。");
       if(!name||name.length>60||/[<>\x00-\x1f]/.test(name))throw Error("主题名称应为 1 至 60 个字，不能包含尖括号。");
       const raw=typeof row.terms==="string"?row.terms.split(/[,，、;；\r\n]+/):row.terms;
       if(!Array.isArray(raw))throw Error(name+" 需要关键词。");
@@ -57,6 +61,7 @@ var Harvest = (function () {
         if(typeof term!=="string")throw Error(name+" 的关键词格式有误。");
         const text=term.trim().replace(/\s+/g," ");
         if(!text)continue;
+        if(sensitive(text))throw Error("关键词不能包含密钥、邮箱、网址或文件路径。");
         if(text.length>80||/["<>\\\x00-\x1f]/.test(text)||!norm(text))
           throw Error(name+" 的关键词需包含文字或数字，最长 80 字，不能包含双引号、尖括号或反斜杠。");
         const key=text.normalize("NFKC").toLowerCase();
@@ -168,6 +173,9 @@ var Harvest = (function () {
     if (!preprint) pdfs=pdfs.filter(u=>!/^https:\/\/(?:www\.)?(?:bio|med|a)rxiv\.org\//i.test(u));
     const id=doi|| (pmid?"pmid:"+pmid:pmcid||url);
     return {id,title,doi,date,pmid,pmcid,url,journal,preprint,
+      citations:Number.isSafeInteger(data.citations)&&data.citations>=0?data.citations:null,
+      workID:/^W\d+$/.test(data.workID)?data.workID:"",sourceID:/^S\d+$/.test(data.sourceID)?data.sourceID:"",
+      kind:clean(data.kind).slice(0,150),
       authors:list(data.authors).slice(0,200).map(n=>clean(n).slice(0,220)).filter(Boolean),
       abstract:clean(data.abstract).slice(0,16000),source:data.source,
       volume:clean(data.volume),issue:clean(data.issue),pages:clean(data.pages),
@@ -186,7 +194,9 @@ var Harvest = (function () {
     a.source=unique([...a.source.split(" / "),...b.source.split(" / ")]).join(" / ");
     a.aliases=aliases;
     a.pdfs=unique([...a.pdfs,...b.pdfs]).slice(0,6);
-    for(const key of ["pmid","pmcid","journal","volume","issue","pages","issn","language"]) if(!a[key]) a[key]=b[key];
+    if(b.citations!==null&&(a.citations===null||a.citations<b.citations))a.citations=b.citations;
+    if(/review/i.test(b.kind))a.kind=b.kind;
+    for(const key of ["workID","sourceID","kind","pmid","pmcid","journal","volume","issue","pages","issn","language"]) if(!a[key]) a[key]=b[key];
     if (b.abstract.length>a.abstract.length) a.abstract=b.abstract;
     if (b.authors.length>a.authors.length || b.authors.length===a.authors.length&&b.authors.join('').length>a.authors.join('').length) a.authors=b.authors;
     if (b.date<a.date) a.date=b.date;
@@ -328,11 +338,14 @@ var Harvest = (function () {
   const xmlText=(node,k)=>clean(xmlNodes(node,k)[0]?.textContent);
   async function europe(c,q,source="Europe PMC") {
     const res=await get(c,europeURL,{query:q+" AND FIRST_PDATE:["+c.start+" TO "+c.end+"] sort_date:y",format:"json",resultType:"core",pageSize:Math.min(75,Math.max(30,c.limit))});
+    return europeRows(res,source);
+  }
+  function europeRows(res,source="Europe PMC") {
     return required(res.resultList?.result).filter(x=>x.isRetracted!=="Y").map(x=>{
       const authors=list(x.authorList?.author).map(a=>person(a.firstName||a.initials,a.lastName,a.fullName||a.collectiveName));
       const journal=x.journalInfo?.journal||{};
       const pdfs=list(x.fullTextUrlList?.fullTextUrl).filter(u=>/^pdf$/i.test(u.documentStyle)&&/^(OA|F)$/i.test(u.availabilityCode)).map(u=>u.url);
-      return {source,title:x.title,date:x.firstPublicationDate,pmcid:x.pmcid,pmid:x.pmid,doi:x.doi,
+      return {source,title:x.title,citations:x.citedByCount,kind:list(x.pubTypeList?.pubType).join(" "),date:x.firstPublicationDate,pmcid:x.pmcid,pmid:x.pmid,doi:x.doi,
         journal:journal.title||x.bookOrReportDetails?.publisher,abstract:x.abstractText,pdfs,oa:x.isOpenAccess==="Y",
         authors:authors.length?authors:clean(x.authorString).replace(/\.$/,"").split(/,\s*/),
         preprint:x.source==="PPR"||list(x.pubTypeList?.pubType).some(k=>/preprint/i.test(k)),
@@ -352,8 +365,11 @@ var Harvest = (function () {
     const obj=c.doi ? await get(c,base+"/"+encodeURIComponent(c.doi)) :
       await get(c,base,{filter:"from-pub-date:"+c.start+",until-pub-date:"+c.end+",type:journal-article","query.title":kw,rows:18,
          select:"title,published-online,published,container-title,author,abstract,DOI,volume,issue,page,ISSN"});
-    return (c.doi?[obj.message]:required(obj.message?.items)).filter(x=>x?.title?.length).map(x=>({
-      source:"Crossref",title:x.title[0],date:isoDate(x["published-online"]?.["date-parts"]?.[0]) || isoDate(x.published?.["date-parts"]?.[0]),
+    return crossRows(obj,c.doi);
+  }
+  function crossRows(obj,doi) {
+    return (doi?[obj.message]:required(obj.message?.items)).filter(x=>x?.title?.length).map(x=>({
+      source:"Crossref",citations:x["is-referenced-by-count"],kind:x.type,title:x.title[0],date:isoDate(x["published-online"]?.["date-parts"]?.[0]) || isoDate(x.published?.["date-parts"]?.[0]),
       journal:x["container-title"]?.[0],authors:list(x.author).map(a=>person(a.given,a.family,a.name)),abstract:x.abstract,doi:x.DOI,
       pages:x.page,issue:x.issue,volume:x.volume,issn:x.ISSN?.[0],language:x.language,preprint:x.type==="posted-content"
     }));
@@ -390,10 +406,13 @@ var Harvest = (function () {
       filter:"from_publication_date:"+c.start+",to_publication_date:"+c.end+",is_retracted:false"};
     const obj=await get(c,"https://api.openalex.org/works",{...criteria,
       select:"id,title,publication_date,doi,ids,type,authorships,abstract_inverted_index,primary_location,best_oa_location,biblio,language"});
-    return required(obj.results).map(x=>{
+    return openRows(obj);
+  }
+  function openRows(obj) {
+    return required(obj.results).filter(x=>!x.is_retracted).map(x=>{
       const loc=x.primary_location?.source||{}, b=x.biblio||{}, oa=x.best_oa_location||{};
       const pre=x.type==="preprint"||/^(arxiv|biorxiv|medrxiv)\b/i.test(loc.display_name);
-      return {source:"OpenAlex",title:x.title,date:x.publication_date,doi:x.doi,pmid:x.ids?.pmid,pmcid:x.ids?.pmcid,url:x.id,
+      return {source:"OpenAlex",citations:x.cited_by_count,kind:x.type,workID:String(x.id).split("/").pop(),sourceID:String(loc.id).split("/").pop(),title:x.title,date:x.publication_date,doi:x.doi,pmid:x.ids?.pmid,pmcid:x.ids?.pmcid,url:x.id,
         authors:list(x.authorships).map(a=>a.author?.display_name),journal:loc.display_name,issn:loc.issn_l,
         abstract:decodeAbstract(x.abstract_inverted_index),preprint:pre,
         pdfs:(pre||oa.version!=="submittedVersion")?[oa.pdf_url]:[],language:x.language,
@@ -413,9 +432,9 @@ var Harvest = (function () {
   }
   async function pubmed(c) {
     const common={db:"pubmed",tool:"YeMaiZotero",retmode:"json"};
-    const term=c.doi?'"'+c.doi+'"[aid]':c.custom ? keywordQuery(c,"","[tiab]") :
-      c.topicOrder.map(t=>"("+expr(rotate(t.terms,c.round).slice(0,c.selected?8:3),"","[tiab]")+(t.plant?" AND (plants[MeSH] OR plant*[tiab] OR Arabidopsis[tiab] OR leaves[tiab])":"")+")").join(" OR ");
-    const result=await get(c,ncbiURL+"esearch.fcgi",{...common,term,datetype:"pdat",sort:"pub date",
+    const term=c.pubTerm|| (c.doi?'"'+c.doi+'"[aid]':c.custom ? keywordQuery(c,"","[tiab]") :
+      c.topicOrder.map(t=>"("+expr(rotate(t.terms,c.round).slice(0,c.selected?8:3),"","[tiab]")+(t.plant?" AND (plants[MeSH] OR plant*[tiab] OR Arabidopsis[tiab] OR leaves[tiab])":"")+")").join(" OR "));
+    const result=await get(c,ncbiURL+"esearch.fcgi",{...common,term,datetype:"pdat",sort:c.pubTerm?"relevance":"pub date",...(c.pubTerm?{retstart:c.pubStart}:{}),
       mindate:c.start.replace(/-/g,"/"),maxdate:c.end.replace(/-/g,"/"),retmax:50});
     const ids=required(result.esearchresult?.idlist).filter(id=>/^\d+$/.test(id));
     if(!ids.length)return [];
@@ -431,16 +450,16 @@ var Harvest = (function () {
         const mo="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ").indexOf(match[2])+1;
         return isoDate([match[1],mo,match[3]]);
       }).find(Boolean);
-      return {source:"PubMed",title:x.title,date:dt,doi:ids.doi,pmid:x.uid,pmcid:ids.pmc,
+      return {source:"PubMed",kind:list(x.pubtype).join(" "),title:x.title,date:dt,doi:ids.doi,pmid:x.uid,pmcid:ids.pmc,
         journal:x.fulljournalname||x.source,authors:list(x.authors).map(a=>a.name),
         preprint:list(x.pubtype).includes("Preprint"),issue:x.issue,volume:x.volume,pages:x.pages,issn:x.issn};
     });
   }
   async function arxiv(c) {
     const kws=c.arxivTopics.flatMap(t=>rotate(t.terms,c.round).slice(0,5));
-    const q=(c.custom?keywordQuery(c,"all:"):expr(kws,"all:"))+
+    const q=(c.arxivTerm||(c.custom?keywordQuery(c,"all:"):expr(kws,"all:")))+
       " AND submittedDate:["+c.start.replace(/-/g,"")+"0000 TO "+c.end.replace(/-/g,"")+"2359]";
-    const doc=await get(c,"https://export.arxiv.org/api/query",{search_query:q,sortBy:"submittedDate",sortOrder:"descending",max_results:45},true);
+    const doc=await get(c,"https://export.arxiv.org/api/query",{search_query:q,...(c.arxivTerm?{start:c.arxivStart}:{}),sortBy:c.arxivTerm?"relevance":"submittedDate",sortOrder:"descending",max_results:45},true);
     const records=[];
     for(const x of xmlNodes(doc,"entry")) {
       const id=xmlText(x,"id").split("/abs/").pop();
@@ -590,6 +609,8 @@ var Harvest = (function () {
     get sources(){return sources.map(s=>({...s}))},
     get presets(){return cloneTopics(presets)},
     get topics(){return config().topics},
+    kit:{sensitive,searchContext,classify,deduplicate,merge,doiOf,clean,norm,expr,get,labelError,openRows,europeRows,crossRows,
+      pubmed,biorxiv,arxiv,rss,feeds,feedID,today,iso,delay,europeURL,required},
     config:()=>config(),validate,save,search
   };
 })();
