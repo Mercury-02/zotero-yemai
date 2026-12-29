@@ -5,7 +5,7 @@ function uninstall() {}
 function startup({id,rootURI,version}) {
   const manager=Components.classes['@mozilla.org/addons/addon-manager-startup;1'].getService(Components.interfaces.amIAddonManagerStartup);
   JRhandle=manager.registerChrome(Services.io.newURI(rootURI+'manifest.json'),[['content','junresearch',rootURI]]);
-  for(const script of ['bundle.js','theme.js','writercsl.js','shiye.js','harvest.js','library.js','reviewconfig.js','daily.js','intake.js','sync.js','knowledge.js','organize.js','embed.js','leafactions.js','leafhome.js','navigation.js','papers.js','finder.js','preferences.js','panel.js','readertext.js','readtranslate.js','readerpane.js']){
+  for(const script of ['bundle.js','theme.js','writercsl.js','shiye.js','harvest.js','localruntime.js','library.js','reviewconfig.js','daily.js','intake.js','sync.js','knowledge.js','organize.js','embed.js','leafactions.js','leafhome.js','navigation.js','papers.js','finder.js','preferences.js','panel.js','readertext.js','readtranslate.js','readerpane.js']){
     Services.scriptloader.loadSubScriptWithOptions(rootURI+script,{target:JRscope,ignoreCache:true});
   }
   JunAddon={

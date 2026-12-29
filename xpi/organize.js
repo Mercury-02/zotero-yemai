@@ -2,7 +2,7 @@
 var Organize=(function(){
 'use strict';
 const scoped=/[\\/]hostlab[\\/]lab-[\w-]+[\\/]profile$/i.test(PathUtils.profileDir);
-const base=scoped?PathUtils.join(PathUtils.profileDir,'plans'):'D:\\ZoteroResearch\\Backups\\migration';
+const base=scoped?PathUtils.join(PathUtils.profileDir,'plans'):PathUtils.join(LocalRuntime.root(),'Backups','migration');
 const path=n=>PathUtils.join(base,n);
 const findCollection=k=>Zotero.Collections.getByLibraryAndKey(JR.user(),k);
 const findItem=k=>Zotero.Items.getByLibraryAndKey(JR.user(),k);
@@ -187,7 +187,7 @@ async function history(mode,progress){
  for(const [id,m] of Object.entries(manifest)){
   const p=records.get(id);
   need(p&&p.en===m.title&&PathUtils.filename(p.md)===PathUtils.filename(m.md),'原报告已变动。'+id);
-  const archive='D:\\ZoteroResearch\\Papers\\';
+  const archive=LocalRuntime.papers()+'\\';
   need(m.md.startsWith(archive)&&m.md.endsWith('.md')&&await IOUtils.exists(m.md),'报告路径有误。');
   if(m.pdf)need(m.pdf.startsWith(archive)&&m.pdf.toLowerCase().endsWith('.pdf')&&PathUtils.filename(p.pdf)===PathUtils.filename(m.pdf)&&await IOUtils.exists(m.pdf),'全文路径有误。');
   papers.push({...p,topic:m.topic,md:m.md,pdf:m.pdf})

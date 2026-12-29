@@ -19,9 +19,12 @@ def style_id(value):
 
 
 def archive_path(zotero):
-    candidates = [zotero, Path('D:/zotero/updated')]
-    candidates.extend(Path(os.environ[k])/'Zotero' for k in ('PROGRAMFILES','PROGRAMFILES(X86)') if k in os.environ)
-    for folder in filter(None, candidates):
+    # The host passes its own executable directory. A standalone writer
+    # can still discover a standard installation without a running host.
+    candidates = [Path(zotero)] if zotero else [
+        Path(os.environ[k])/'Zotero' for k in ('PROGRAMFILES','PROGRAMFILES(X86)') if os.environ.get(k)
+    ]
+    for folder in candidates:
         if not folder.is_absolute():
             continue
         path = folder / 'app' / 'omni.ja'

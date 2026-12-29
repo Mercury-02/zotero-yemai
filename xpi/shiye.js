@@ -16,7 +16,7 @@ var Shiye = (function () {
   }
 
   function paths() {
-    const dataDir = settings.dataDir || PathUtils.join(Services.env.get('LOCALAPPDATA'), 'Shiye');
+    const dataDir = settings.dataDir || PathUtils.join(LocalRuntime.appData(), 'Shiye');
     const exe = settings.exe;
     if (!localFile(dataDir) || (exe && !localFile(exe))) throw Error('拾页程序和资料库必须位于本机。');
     return {
@@ -141,7 +141,7 @@ var Shiye = (function () {
     if (!cfg.exe || !await IOUtils.exists(cfg.exe)) throw Error('拾页组件未就绪，请重新打开拾页写作或检查安装包。');
     const file = Zotero.File.pathToFile(cfg.exe);
     if (!file.isFile() || !/\.exe$/i.test(cfg.exe)) throw Error('拾页路径应指向本机可执行文件。');
-    const args = settings.dataDir ? ['--data-dir',cfg.dataDir] : [];
+    const args = ['--data-dir',cfg.dataDir];
     try {
       const folder=Services.dirsvc.get('XREExeF',Components.interfaces.nsIFile).parent.path;
       if(localFile(folder))args.push('--zotero-dir',folder);

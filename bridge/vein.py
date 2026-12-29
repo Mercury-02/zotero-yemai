@@ -35,8 +35,7 @@ DEFAULT = ["", ""]
 DATA = Path(os.environ.get("VEIN_DATA_DIR") or Path(os.environ.get("LOCALAPPDATA",str(ROOT)))/"YeMai")
 TEST = "--test" in sys.argv
 _isolated = TEST or bool(os.environ.get("VEIN_DATA_DIR")) or "hostlab" in DATA.parts
-_daily = os.environ.get("VEIN_DAILY_DIR", "" if _isolated else r"D:\ZoteroResearch\Papers")
-DAILY = Path(_daily) if _daily and headless else None
+DAILY = None
 PREFIX = "/" + secrets.token_urlsafe(26) + "/"
 lock = threading.RLock()
 update_lock = threading.Lock()
@@ -155,6 +154,24 @@ def update(data):
         atomic(statefile,new)
         state=new
         return {'rev':new['rev']}
+
+def daily_directory(args, isolated):
+    """Use the same archive for snapshot and live views, including old libraries."""
+    if "--zotero" not in args:
+        return None
+    if "--papers" in args:
+        index = args.index("--papers") + 1
+        if args.count("--papers") != 1 or index >= len(args) or not Path(args[index]).is_absolute():
+            raise ValueError("论文归档目录需为绝对路径。")
+        return Path(args[index])
+    if "VEIN_DAILY_DIR" in os.environ:
+        path = os.environ["VEIN_DAILY_DIR"]
+        return Path(path) if path else None
+    local = os.environ.get("LOCALAPPDATA")
+    if local and not isolated:
+        return Path(local) / "JunResearch" / "Papers"
+    return None
+
 
 def load_library(roots):
     papers=[]
@@ -505,8 +522,10 @@ class Handler(BaseHTTPRequestHandler):
 def open_window(url):
     import webbrowser
     for base in ('ProgramFiles(x86)','ProgramFiles','LOCALAPPDATA'):
+        if not os.environ.get(base):
+            continue
         for browser in ('Microsoft/Edge/Application/msedge.exe','Google/Chrome/Application/chrome.exe'):
-            file=Path(os.environ.get(base,'C:/Program Files'))/browser
+            file=Path(os.environ[base])/browser
             if file.is_file():
                 try:
                     subprocess.Popen([str(file),'--app='+url,'--window-size=1480,960','--no-first-run'])
@@ -617,7 +636,8 @@ def serve_zotero():
         if not active_url():serve()
 
 def main():
-    global alive
+    global alive, DAILY
+    DAILY = daily_directory(sys.argv[1:], _isolated)
     DATA.mkdir(parents=True,exist_ok=True)
     if headless and '--snapshot' in sys.argv:
         # No server, no session lease, no board writes or repair side effects.

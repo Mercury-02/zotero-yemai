@@ -1,8 +1,9 @@
-"""One public paper, one local review job. Run python.exe -I -S -B review.py <folder>."""
+"""Review a single verified document. Production CLI lives in portable.py."""
 import sys
 import os
-_runtime=os.path.realpath(os.path.join(os.path.dirname(__file__),"runtime"))
-sys.path[:]=[os.path.join(sys.base_prefix,"Lib"),os.path.join(sys.base_prefix,"DLLs"),_runtime]
+if not getattr(sys,"frozen",False):
+    _runtime=os.path.realpath(os.path.join(os.path.dirname(__file__),"runtime"))
+    sys.path[:]=[os.path.join(sys.base_prefix,"Lib"),os.path.join(sys.base_prefix,"DLLs"),_runtime]
 
 import contextlib
 import ctypes
@@ -25,7 +26,9 @@ import rubric
 MODEL=rubric.MODEL
 RESERVE=390000
 MAX_PDF=18*1024**2
-KEYFILE=Path(r"D:\ZoteroResearch\Private\openai.dpapi")
+# The packaged entry point always selects a data root before doing any work.
+# These defaults also support source-mode runs without a specified drive.
+KEYFILE=Path(os.environ.get("LOCALAPPDATA") or Path.home()/"AppData"/"Local")/"JunResearch"/"Private"/"openai.dpapi"
 ENDPOINTS={
     "openai":"https://api.openai.com/v1",
     "deepseek":"https://api.deepseek.com/v1",
@@ -190,6 +193,51 @@ def credential():
         free(clear.ptr)
 
 
+# Distinct entropy prevents an independently saved translation key from
+# being accepted as a review credential, or by another endpoint.
+_TRANSLATION_SCOPE=hashlib.sha256(b"translation\nhttps://api.openai.com/v1").digest()
+
+
+def translation_path(lab=None):
+    directory=lab/"provider-fixture" if lab else KEYFILE.parent
+    path=directory/"translation.dpapi"
+    if lab is not None and path.resolve()!=path:
+        raise Rejected("隔离测试目录无效。")
+    return path
+
+
+def translation_credential(lab=None):
+    """Return (token, uses original key, uses dedicated key). Read only."""
+    path=translation_path(lab)
+    try:
+        if path.exists():
+            if not 1<=path.stat().st_size<=16384:
+                raise ValueError()
+            key=dpapi(path.read_bytes(),_TRANSLATION_SCOPE,False).decode("ascii")
+            return valid_key(key),False,True
+        if lab is None and KEYFILE.exists():
+            return credential(),True,False
+        # This endpoint is constant. A custom service can never supply the
+        # key, even if the same OpenAI URL was typed in its address field.
+        key,legacy=stored({"vendor":"openai","base":""},lab)
+        return key,legacy,False
+    except Exception:
+        # Never fall back to a different account when decryption fails.
+        raise Rejected("无法解密翻译凭据，请在设置与备份中重新保存翻译密钥。") from None
+
+
+def translation_action(op,p,offered,lab):
+    if p is not None or bool(offered)!=(op=="translation-save"):
+        raise Rejected("翻译操作参数有误。")
+    path=translation_path(lab)
+    if op=="translation-save":
+        atomic(path,dpapi(offered.encode("ascii"),_TRANSLATION_SCOPE,True))
+    elif op=="translation-clear":
+        path.unlink(missing_ok=True)
+    key,legacy,dedicated=translation_credential(lab)
+    return {"ok":True,"configured":bool(key),"legacy":legacy,"dedicated":dedicated}
+
+
 def read_response(response):
     """Ignore partial token events. Only settle from a terminal response."""
     kind=response.getheader("Content-Type","").split(";")[0].strip().lower()
@@ -240,13 +288,18 @@ def read_response(response):
         used=0
 
 
-def request(payload):
+def request(payload,*,translation=False):
     check=payload is None
     body=None if check else json.dumps({**payload,"stream":True},ensure_ascii=False).encode("utf8")
-    try:
-        key=credential()
-    except Exception:
-        raise Rejected("本机无法解密解读凭据，请核对当前 Windows 用户。") from None
+    if translation:
+        key=translation_credential()[0]
+        if not key:
+            raise Rejected("请先在设置与备份中配置 OpenAI 翻译密钥。")
+    else:
+        try:
+            key=credential()
+        except Exception:
+            raise Rejected("本机无法解密解读凭据，请核对当前 Windows 用户。") from None
     link=http.client.HTTPSConnection("api.openai.com",timeout=25,context=ssl.create_default_context())
     try:
         try:
@@ -261,7 +314,10 @@ def request(payload):
             raise Rejected("解读服务拒绝请求，HTTP "+str(response.status),retryable=response.status==429)
         if response.status!=200:
             raise ValueError()
-        return read_response(response)
+        reply=read_response(response)
+        if translation and len(key)>=8 and key in json.dumps(reply,ensure_ascii=False):
+            raise ValueError("invalid translation")
+        return reply
     finally:
         link.close()
 
@@ -351,12 +407,15 @@ def provider_action(msg,lab=None):
         if not isinstance(msg,dict) or set(msg)-{"op","profile","key"} or "profile" not in msg:
             raise Rejected("请核对服务配置。")
         op=msg.get("op")
-        if op not in ("status","save","verify","clear"):
+        translation_ops=("translation-status","translation-save","translation-clear")
+        if op not in ("status","save","verify","clear")+translation_ops:
             raise Rejected("不支持此操作。")
         p=profile(msg["profile"]) if msg["profile"] is not None else None
         offered=msg.get("key","")
         if offered!="":
             offered=valid_key(offered)
+        if op in translation_ops:
+            return translation_action(op,p,offered,lab)
         if p is None:
             if op not in ("status","verify") or offered:
                 raise Rejected("原有 OpenAI 凭据只允许查看状态与核验。")
@@ -718,10 +777,12 @@ def process(job,pdf,cache,receipt):
 
 
 def cache_root():
-    archive=Path(r"D:\ZoteroResearch")
-    if archive.is_dir():
-        return archive/"ReviewCache"
-    return Path(os.environ["LOCALAPPDATA"])/"JunResearch"/"review-v1"
+    archive=KEYFILE.parent.parent
+    current=archive/"ReviewCache"
+    previous=archive/"review-v1"
+    if previous.is_dir() and not current.exists():
+        return previous
+    return current
 
 
 def restore_cached(job,pdf,cache):

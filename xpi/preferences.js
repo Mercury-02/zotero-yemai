@@ -12,6 +12,7 @@ function create({w,E,put,b,opt,badge,syncView,notify,copy,plan,onSearch,undo,ini
  const small=s=>`<div class="prefHint">${E(s)}</div>`;
  const check=(id,label)=>`<label class="prefCheck"><input type="checkbox" id="${id}"/>${label}</label>`;
  let pane=initial||'model',paths=[],cfg=null,edited='',focusTopic='',generation=0,working=false;
+ let translationGeneration=0;
  function budget(){
   const daily=Daily.state(true),p=RC.current(),used=daily.used;
   return `<article class="prefOverview">
@@ -27,8 +28,26 @@ function create({w,E,put,b,opt,badge,syncView,notify,copy,plan,onSearch,undo,ini
    <p>${E(daily.enabled?'每日 '+String(daily.hour).padStart(2,'0')+':00 起选读 '+(daily.ai?daily.count:1)+' 篇':'定时选读已关闭')}</p>
    <p>${E(daily.intake?'新入库论文自动处理':'入库自动处理已关闭')}</p>
    ${button('plan','调整计划与预算 →','text')}
-  </article>
-  <article><h2>隐私与范围</h2>${small('密钥由当前 Windows 账户加密保存在本机。不同服务分别保存。切换解读模型不会改动 PDF 对照翻译、SOP 翻译或已有解读。')}</article>`
+  </article>`
+ }
+ function translationCard(){
+  return `<article id="prefTranslationCard">
+   <div class="prefHeading"><h2>PDF 与 SOP 翻译</h2><span class="prefMark" id="translationStatus" role="status">检查本机配置…</span></div>
+   <div class="prefHint" id="translationSource"></div>
+   ${small('翻译调用 OpenAI，发送前会请你确认。用量单独计费，不占解读预算。')}
+   <div id="translationEditor">
+    <label class="prefField">翻译专用密钥<input id="translationKey" type="password" maxlength="1024" autocomplete="new-password" spellcheck="false" placeholder="输入 OpenAI API 密钥"/></label>
+    <div class="prefActions">
+     ${button('forgetTranslation','移除专用密钥','text','forgetTranslationKey',true)}
+     ${button('saveTranslation','保存专用密钥','','saveTranslationKey',true)}
+    </div>
+   </div>
+   <div id="translationRemoval" class="prefCallout" hidden>
+    只移除翻译专用密钥。移除后将依次尝试原 OpenAI 密钥和 OpenAI 解读密钥。
+    <div class="prefActions">${button('cancelTranslation','取消','text','cancelTranslationKey')}${button('clearTranslation','确认移除','','clearTranslationKey')}</div>
+   </div>
+   <div id="translationFeedback" class="prefFeedback" role="status"></div>
+  </article>`
  }
  function modelView(){
   const state=RC.read();
@@ -55,9 +74,9 @@ function create({w,E,put,b,opt,badge,syncView,notify,copy,plan,onSearch,undo,ini
     <div id="sendScope" class="prefCallout"></div>
     <div class="prefFeedback" id="providerFeedback" role="status"></div>
     <div class="prefActions">${button('verify','测试连接','','verifyProvider')}${button('apply','保存并使用','primary','applyProvider')}</div>
-    ${small('测试连接仅查询模型接口，不提交论文。保存后对接下来的解读生效。')}
+    ${small('测试连接仅查询模型接口，不提交论文。保存后对接下来的解读生效。密钥由当前 Windows 账户加密保存在本机。')}
    </article>
-   <div id="prefBudget">${budget()}</div>
+   <div class="prefSide"><div id="prefBudget">${budget()}</div>${translationCard()}</div>
   </div>`
  }
  function searchView(){
@@ -88,7 +107,7 @@ function create({w,E,put,b,opt,badge,syncView,notify,copy,plan,onSearch,undo,ini
  }
  function filesView(){
   return `<article><div class="prefHeading"><h2>资料位置</h2>${button('refreshPaths','重新检查','text')}</div>
-   ${small('显示此电脑上的实际目录。外部链接的附件可在对应 Zotero 条目中定位。')}
+   ${small('运行组件随插件提供，无需另装 Python。下方显示此电脑上的实际目录，外部链接的附件可在对应条目中定位。')}
    <div id="dataPaths" role="status">正在读取目录…</div></article>
    <article id="syncSummary">${syncView()}</article>
    <article>
@@ -106,6 +125,54 @@ function create({w,E,put,b,opt,badge,syncView,notify,copy,plan,onSearch,undo,ini
  function feedback(id,msg,error=false){
   if(!$(id))return;
   $(id).textContent=msg;$(id).classList.toggle('prefError',error)
+ }
+ function confirmRemoval(show){
+  $('translationEditor').hidden=show;
+  $('translationRemoval').hidden=!show;
+  $('translationKey').value='';
+  $('saveTranslationKey').disabled=true;
+  feedback('translationFeedback','')
+ }
+ function translationState({configured,legacy,dedicated}){
+  $('translationStatus').textContent=!configured?'未配置密钥':dedicated?'专用密钥':legacy?'原 OpenAI 密钥':'OpenAI 解读密钥';
+  $('translationSource').textContent=!configured?'只需填写下方密钥即可使用翻译，无需开启深度解读。':
+   dedicated?'当前使用翻译专用密钥。更换此密钥不会更改解读设置。':
+   legacy?'沿用原 OpenAI 密钥。也可以在下方指定翻译专用密钥。':
+   '使用已保存的 OpenAI 解读密钥。也可以单独指定翻译密钥。';
+  $('forgetTranslationKey').disabled=!dedicated;
+  $('saveTranslationKey').textContent=dedicated?'替换专用密钥':'保存专用密钥'
+ }
+ async function checkTranslation(){
+  const id=++translationGeneration,host=form();
+  try{
+   const status=await RC.translationStatus();
+   if(id===translationGeneration&&host===form())translationState(status)
+  }catch{
+   if(id!==translationGeneration||host!==form())return;
+   $('translationStatus').textContent='配置暂不可用';
+   $('translationSource').textContent='无法读取密钥。请检查内置组件或重新填写翻译专用密钥。';
+   $('forgetTranslationKey').disabled=true
+  }
+ }
+ async function changeTranslation(clear){
+  const host=form(),key=clear?'':$('translationKey').value.trim();
+  if(!clear&&!key)throw Error('请填写 OpenAI API 密钥。');
+  ++translationGeneration;
+  working=true;
+  $('prefTranslationCard').inert=true;
+  feedback('translationFeedback',clear?'正在移除…':'正在本机保存…');
+  try{
+   const status=await RC.updateTranslation(clear?'clear':'save',key);
+   if(host!==form())return;
+   confirmRemoval(false);translationState(status);
+   feedback('translationFeedback',clear?'已移除翻译专用密钥。':'已加密保存，仅用于翻译。未发起 API 请求。')
+  }finally{
+   working=false;
+   if(host===form()){
+    $('translationKey').value='';$('saveTranslationKey').disabled=true;
+    $('prefTranslationCard').inert=false
+   }
+  }
  }
  const profileId=()=>$('providerVendor').value;
  function rate(id){
@@ -135,6 +202,12 @@ function create({w,E,put,b,opt,badge,syncView,notify,copy,plan,onSearch,undo,ini
    const p=profile(true),status=await RC.status(p);
    if(id!==generation||host!==form())return;
    $('providerStatus').textContent=status.configured?'已配置密钥':'未配置密钥';
+   if(!p&&!status.configured){
+    $('sendScope').textContent='未找到旧版密钥。可以在上方选择模型厂商，或直接设置 OpenAI。仅使用本机导读时无需配置。';
+    $('verifyProvider').hidden=true;
+    $('applyProvider').dataset.pref='setupOpenAI';
+    $('applyProvider').textContent='设置 OpenAI 解读密钥'
+   }
    $('keyHelp').textContent=status.configured?(status.legacy?'留空沿用原 OpenAI 密钥，也可单独设置新密钥。':'留空继续使用已保存的密钥。'):'请填写该服务的 API 密钥。';
    $('clearProviderKey').disabled=!status.configured||status.legacy||!p
   }catch(e){
@@ -144,6 +217,9 @@ function create({w,E,put,b,opt,badge,syncView,notify,copy,plan,onSearch,undo,ini
  function provider(){
   const id=profileId(),v=RC.vendors[id],chosen=RC.read().saved[id]||v;
   const original=id==='original',custom=id==='custom';
+  $('verifyProvider').hidden=false;
+  $('applyProvider').dataset.pref='apply';
+  $('applyProvider').textContent='保存并使用';
   $('providerKey').value='';
   $('providerAddress').textContent=custom?'适用于支持 Chat Completions 的服务。':v.base;
   $('providerBaseWrap').hidden=!custom;
@@ -153,7 +229,7 @@ function create({w,E,put,b,opt,badge,syncView,notify,copy,plan,onSearch,undo,ini
   $('providerPricing').hidden=$('providerKeyWrap').hidden=original;
   $('providerInput').value=chosen.input?String(chosen.input/1000):'';
   $('providerOutput').value=chosen.output?String(chosen.output/1000):'';
-  $('sendScope').textContent=original?'沿用已有的 OpenAI 模型、密钥和计费设置。需要更换密钥时，请在厂商中选择「OpenAI」。':
+  $('sendScope').textContent=original?'沿用已有的 OpenAI 模型、密钥和计费设置。首次设置或更换密钥时，请在厂商中选择「OpenAI」。':
    id==='openai'?'发送论文 PDF 和书目信息。模型需支持 Responses、PDF 输入与结构化输出。':'只发送提取的全文文字、图注和书目信息。此模式不发送图像。模型需支持长文本和 JSON 输出。';
   feedback('providerFeedback','');
   estimate();keyStatus()
@@ -179,6 +255,7 @@ function create({w,E,put,b,opt,badge,syncView,notify,copy,plan,onSearch,undo,ini
     if(host!==form())return;
     $('providerKey').value='';
     put($('prefBudget'),budget());keyStatus();
+    if(p?.vendor==='openai')checkTranslation();
     feedback(msg,action==='clearKey'?'已移除单独保存的密钥。':'已保存。'+(now.ai?'下一篇解读将使用所选模型。':'若要启用解读，请在计划与预算中开启 API。'))
    }
   }finally{working=false;if(host===form())$('prefModelCard').inert=false}
@@ -265,11 +342,15 @@ function create({w,E,put,b,opt,badge,syncView,notify,copy,plan,onSearch,undo,ini
    <div><button type="button" class="text" data-pathcopy="${i}">复制路径</button><button type="button" class="small" data-pathopen="${i}" ${row.exists?'':'disabled'}>${row.exists?'打开':'未找到'}</button></div></div>`).join(''))
  }
  function select(name){
+  if(pane==='model'&&name!=='model'){
+   $('providerKey').value='';
+   confirmRemoval(false)
+  }
   pane=name;
   for(const el of form().querySelectorAll('[data-pane]'))el.hidden=el.dataset.pane!==name;
   for(const el of form().querySelectorAll('[data-pagepref]'))el.setAttribute('aria-pressed',String(el.dataset.pagepref===name));
   if(name==='files'&&!paths.length)directories().catch(e=>notify(e.message));
-  if(name==='model')put($('prefBudget'),budget());
+  if(name==='model'){put($('prefBudget'),budget());checkTranslation()}
   $('scroll').scrollTop=0
  }
  async function clicked(buttonEl){
@@ -286,6 +367,11 @@ function create({w,E,put,b,opt,badge,syncView,notify,copy,plan,onSearch,undo,ini
    f.launch();return
   }
   if(['apply','verify','clearKey'].includes(pref))return changeModel(pref);
+  if(pref==='setupOpenAI'){
+   $('providerVendor').value='openai';provider();$('providerKey').focus();return
+  }
+  if(pref==='forgetTranslation'||pref==='cancelTranslation')return confirmRemoval(pref==='forgetTranslation');
+  if(pref==='saveTranslation'||pref==='clearTranslation')return changeTranslation(pref==='clearTranslation');
   if(pref==='plan')return plan();
   if(pref==='refreshPaths')return directories();
   if(pref==='allSources'){
@@ -323,6 +409,7 @@ function create({w,E,put,b,opt,badge,syncView,notify,copy,plan,onSearch,undo,ini
    clicked(el).catch(e=>{
     if(root!==form())return;
     if(pane==='files')return notify(e.message,true);
+    if(el.closest('#prefTranslationCard'))return feedback('translationFeedback',e.message||'翻译设置未保存。',true);
     feedback(pane==='model'?'providerFeedback':'searchFeedback',e.message||'保存未完成。',true)
    })
   });
@@ -337,6 +424,10 @@ function create({w,E,put,b,opt,badge,syncView,notify,copy,plan,onSearch,undo,ini
   });
   root.addEventListener('input',ev=>{
    if(['topicTitle','topicTerms'].includes(ev.target.id))edit();
+   if(ev.target.id==='translationKey'){
+    $('saveTranslationKey').disabled=!ev.target.value.trim();
+    feedback('translationFeedback','')
+   }
    if(ev.target.id.startsWith('provider')){
     feedback('providerFeedback','');
     if(ev.target.id==='providerBase'){

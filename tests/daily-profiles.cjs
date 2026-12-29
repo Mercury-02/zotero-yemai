@@ -40,12 +40,11 @@ function harness(initial=profile(),lab=false){
     JR:{
       readPref:(k,v)=>records.get(k)??v,configure:(k,v)=>records.set(k,String(v)),
       escape:v=>v,validURL:x=>x||'',norm:v=>v.toLowerCase(),lookup:async()=>()=>false,
-      user:()=>5,engine:async()=>'mock.py',lib:async()=>{},sha256:k=>files.get(k)===undefined?'missing':'fixture',
+      user:()=>5,lib:async()=>{},sha256:k=>files.get(k)===undefined?'missing':'fixture',
       importMany:async()=>({added:1,items:[item().id]})
     },
     IOUtils:{
       async exists(k){
-        if(k.endsWith('pythonw.exe'))return true;
         if(k.endsWith('openai.dpapi')){s.oldKeys++;return true}
         return files.has(k);
       },
@@ -69,6 +68,12 @@ function harness(initial=profile(),lab=false){
     Organize:{report:()=>null,noteBody:text=>text},
     Intake:{async start(h){s.hooks=h},stop(){},state:()=>null,wake(){},exclude(){},
             async collectPages(){return {count:0}},finish(row,ok){done.push({row,ok})}},
+    LocalRuntime:{
+      root:()=>'/fake/appdata/JunResearch',
+      papers:()=>join(lab?'/hostlab/lab-demo/profile':'/fake/appdata/JunResearch','Papers'),
+      engine:async()=>'YeMaiReview.exe',
+      review:(dir,restore)=>api.Zotero.Utilities.Internal.exec('YeMaiReview.exe',['--review',dir,...(restore?['--restore']:[])])
+    },
     Zotero:{
       logError:e=>logs.push(e),Items:{get:id=>items.get(id)},Item:class {constructor(){return item()}},
       Attachments:{async linkFromFile({file,parentItemID}){return Object.assign(item(parentItemID),{file})}},
@@ -79,8 +84,8 @@ function harness(initial=profile(),lab=false){
         return {status:200,response:new TextEncoder().encode('%PDF-1.4 mock %%EOF').buffer};
       }},
       Utilities:{Internal:{async exec(_,args){
-        const dir=args[4],job=JSON.parse(records.get('daily.pending'));
-        if(args[5]==='--restore'){s.restores++;return}
+        const dir=args[1],job=JSON.parse(records.get('daily.pending'));
+        if(args[2]==='--restore'){s.restores++;return}
         const request=JSON.parse(files.get(join(dir,'request.json')));
         jobs.push({job,request,reserved:+records.get('daily.usd.'+job.month)-job.base});
         const p=job.profile,markdown='# 合成报告\n\n仅用于测试。';

@@ -1,6 +1,6 @@
 async function test({win,doc,plugin,OPTIONS,sleep,record,report}){
  const a=Zotero.JunResearch;
- const local=Services.env.get('LOCALAPPDATA');
+ const local=PathUtils.join(PathUtils.parent(Services.dirsvc.get('TmpD',Components.interfaces.nsIFile).path),'local');
  if(OPTIONS.profile!==PathUtils.profileDir||OPTIONS.data!==Zotero.DataDirectory.dir||
    !/[\\/]hostlab[\\/]lab-[\w-]+[\\/]profile$/.test(OPTIONS.profile)||PathUtils.parent(local)!==PathUtils.parent(OPTIONS.profile))throw Error('Lab only');
  report.tests=[];

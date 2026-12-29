@@ -22,12 +22,11 @@ async function translateProtocol(text,{w,langto='zh-CN'}={}){
  if(raw.length>5000)throw Error('请选中不超过 5000 字的一段文字再翻译。');
  if(!Services.prompt.confirm(w||Zotero.getMainWindow(),'使用 OpenAI 翻译选文',
    '将向 OpenAI 发送这 '+raw.length+' 个字符，使用本机凭据按 API 用量单独计费，不占自动解读额度。请确认可以外发。\n\n'+raw.slice(0,260)+(raw.length>260?'…':'')))return '';
- const dir=PathUtils.parent(await JR.engine('review'));
  const name='jr-translate-'+Services.uuid.generateUUID().toString().slice(1,-1);
  const job=PathUtils.join(PathUtils.profileDir,name+'.json'),result=PathUtils.join(PathUtils.profileDir,name+'.result');
  try{
   await IOUtils.writeUTF8(job,JSON.stringify({text:raw,langto}),{mode:'create'});
-  await Zotero.Utilities.Internal.exec('D:\\python3.12\\pythonw.exe',['-I','-S','-B',PathUtils.join(dir,'translate.py'),job]);
+  await LocalRuntime.translate(job);
   const response=JSON.parse(await IOUtils.readUTF8(result));
   if(!response.translation)throw Error(response.error||'未收到译文。');
   return response.translation;

@@ -168,7 +168,7 @@ async function test({win,doc,OPTIONS,sleep,report,record}){
    await a.open('desk');
    await wait('tab desk',home,15000);
    if(cfg.scenario==='rebuild'){
-     const dir=PathUtils.join(Services.env.get('LOCALAPPDATA'),'YeMai');
+     const dir=PathUtils.join(PathUtils.join(PathUtils.parent(Services.dirsvc.get('TmpD',Components.interfaces.nsIFile).path),'local'),'YeMai');
      const index=JSON.parse(await IOUtils.readUTF8(PathUtils.join(dir,'zotero-index-v1.json')));
      check(index.schema===1&&Array.isArray(index.papers),'Missing rebuilt index');
      checks.push('rebuild completed');

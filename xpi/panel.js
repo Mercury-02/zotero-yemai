@@ -778,7 +778,7 @@ async function action(a,i=''){
  if(a==='findPaper')return search(false);
  if(a==='attached')return JR.openPage(Zotero.Items.get(+i));
  if(a==='archive'||a==='backup'||a==='folder'){
-  const location=a==='backup'?'D:\\ZoteroResearch\\Backups':a==='archive'?'D:\\ZoteroResearch\\Papers':weekly.find(x=>x.id===Number(i))?.dir;
+  const location=a==='backup'?PathUtils.join(LocalRuntime.root(),'Backups'):a==='archive'?LocalRuntime.papers():weekly.find(x=>x.id===Number(i))?.dir;
   if(!location||!(await IOUtils.exists(location)))throw Error('目录尚未建立。');
   const f=Zotero.File.pathToFile(location);
   if(f.isDirectory())f.launch();return

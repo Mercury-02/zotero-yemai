@@ -6,7 +6,20 @@ HERE=Path(__file__).resolve().parent
 LAB_ROOT=Path(os.getenv("JUN_TEST_DIRECTORY") or HERE).resolve(strict=True)
 if LAB_ROOT.name!='hostlab' or not LAB_ROOT.is_dir():
     raise ValueError('Use a dedicated hostlab directory')
-APP=Path(os.environ.get('ZOTERO_EXE',r'D:\zotero\updated\zotero.exe'))
+APP=Path(os.environ.get('ZOTERO_EXE') or shutil.which('zotero.exe') or
+         (Path(os.environ.get("ProgramFiles", "."))/"Zotero"/"zotero.exe"))
+
+def isolated_env(env):
+    """The test driver needs Python. The application under test must not."""
+    for key in list(env):
+        if key.upper().startswith(("PYTHON","_PYI_","VEIN_")) or key.upper() in ("VIRTUAL_ENV","CONDA_PREFIX","JUN_TEST_DIRECTORY"):
+            env.pop(key,None)
+    env["PATH"]=str(APP.parent)
+    for exe in ("python.exe","pythonw.exe","py.exe"):
+        if (APP.parent/exe).exists():
+            raise RuntimeError("Host contains a Python launcher")
+    return env
+
 def package(path,manifest,code,files):
     with zipfile.ZipFile(path,'w',zipfile.ZIP_DEFLATED) as z:
         z.writestr('manifest.json',json.dumps(manifest,ensure_ascii=False))
@@ -90,6 +103,7 @@ def main():
     env=dict(os.environ,MOZ_HEADLESS='1',MOZ_NO_REMOTE='1',MOZ_CRASHREPORTER_DISABLE='1',
              LOCALAPPDATA=str(base/'local'),APPDATA=str(base/'roaming'),
              TEMP=str(base/'tmp'),TMP=str(base/'tmp'))
+    isolated_env(env)
     cmd=[str(APP),'-wait-for-browser','-no-remote','-new-instance','-profile',str(profile),'-datadir',str(data),'-ZoteroDebugText','-ZoteroSkipBundledFiles']
     log=base/'app.log'
     startupinfo=subprocess.STARTUPINFO()

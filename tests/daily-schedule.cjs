@@ -9,7 +9,8 @@ const settings=new Map([
  ["daily.usd.2026-12","1200000"]
 ]);
 const env={
- Date:Clock, PathUtils:{profileDir:"X:\\Fake\\Profile"},
+ Date:Clock, LocalRuntime:{root:()=>'/fake',engine:async()=>{if(!await env.IOUtils.exists('YeMaiReview.exe'))throw Error('内置组件不可用')}},
+ PathUtils:{join:(...p)=>p.join('/'),profileDir:"X:\\Fake\\Profile"},
  setTimeout:f=>timers.push(f),setInterval:f=>timers.push(f),clearTimeout(){},clearInterval(){},
  JR:{readPref:(k,v)=>settings.has(k)?settings.get(k):v,configure:(k,v)=>settings.set(k,String(v)),lookup:async()=>()=>false},
  Services:{prefs:{savePrefFile(){}}},
@@ -83,7 +84,7 @@ vm.runInNewContext(code,env);
  assert.ok(d.state().pending&&!d.state().ai);
  settings.set("daily.pending","null");
  env.IOUtils.exists=async()=>false;
- await assert.rejects(d.configure({ai:true}),/Python/);
+ await assert.rejects(d.configure({ai:true}),/内置组件/);
  assert.equal(d.state().ai,false);
  env.IOUtils.exists=async()=>true;
  await d.configure({ai:true});

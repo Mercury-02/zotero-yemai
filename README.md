@@ -6,9 +6,11 @@
 
 **在 Zotero 里追踪论文、核对图版、对照阅读，写作时找回原文。**
 
-[下载 v2.9.6 安装包](https://github.com/Mercury-02/zotero-yemai/releases/download/v2.9.6/Zotero-YeMai-2.9.6.xpi)　·　[图文使用教程](docs/使用教程.md)　·　[从源码构建](docs/从源码构建.md)　·　[版本记录](CHANGELOG.md)
+[下载 v2.9.7 安装包](https://github.com/Mercury-02/zotero-yemai/releases/download/v2.9.7/Zotero-YeMai-2.9.7.xpi)　·　[图文使用教程](docs/使用教程.md)　·　[下载离线教程](https://github.com/Mercury-02/zotero-yemai/releases/download/v2.9.7/Zotero-YeMai-2.9.7-Guide.html)　·　[从源码构建](docs/从源码构建.md)　·　[版本记录](CHANGELOG.md)
 
 Windows x64　 /　 Zotero 10.0.x　 /　 中文界面
+
+**只需一个 XPI，内置图库、拾页和解读组件。无需安装 Python、配置环境变量或准备 D 盘。**
 
 </div>
 
@@ -22,25 +24,38 @@ Windows x64　 /　 Zotero 10.0.x　 /　 中文界面
 
 - **兼容性**　已在 Windows x64 和 Zotero 10.0.11 上测试。安装包包含 Windows 本地程序，暂不适用于 macOS、Linux 或其他 Zotero 大版本。
 - **自动任务**　全新安装默认开启定时选读、每周提醒、新入库处理和拾页本地索引。Zotero 运行期间可能自动检索、下载并写入个人库。**付费解读默认关闭**。希望从空白环境试用时，先断网安装，按下方步骤关闭自动任务。升级会沿用已保存的设置。
-- **可选 AI 功能**　模型配置、深度解读和翻译依赖固定的 `D:\python3.12\python.exe`、`D:\python3.12\pythonw.exe` 和可写入的 `D:\ZoteroResearch`。用户自行提供 API 密钥。图库浏览与拾页写作可以不启用付费接口。
+- **可选 AI 功能**　图库、拾页、本机导读和 Word 导出无需 API 密钥。深度解读和翻译使用你自己的在线服务额度，可直接在 **设置与备份 → 解读模型** 配置。翻译也可单独使用。
 
 ## 五分钟上手
 
-1. 从 [Releases](https://github.com/Mercury-02/zotero-yemai/releases/tag/v2.9.6) 的 **Assets** 下载 `Zotero-YeMai-2.9.6.xpi`（约 186 MiB）。安装时只需要这个文件。源码 ZIP、校验文件和更新清单供其他用途。
-2. 在 Zotero 打开 **工具 → 插件 → 齿轮 → 从文件安装插件**，选中 XPI，按提示重启。首次解包需要一点时间。点击 **科研工具 → 返回我的文库** 回到原来的条目列表。
+1. 从 [Releases](https://github.com/Mercury-02/zotero-yemai/releases/tag/v2.9.7) 的 **Assets** 下载 `Zotero-YeMai-2.9.7.xpi`（约 194 MiB）。安装时只需要这个文件。源码 ZIP、校验文件和更新清单供其他用途。
+2. 在 Zotero 打开 **工具 → 插件 → 齿轮 → 从文件安装插件**，选中 XPI，按提示重启。首次使用时，插件自动在当前 Windows 账户下解包并校验组件。点击 **科研工具 → 返回我的文库** 回到原来的条目列表。
 3. 在 **科研工具 → 每日选读 → 调整计划与预算** 核对选读时间、入库处理、提醒和付费开关。拾页索引可在 **设置与备份 → 文库与备份** 单独暂停。
 4. 打开 **文献雷达**，粘贴一篇有权使用的论文 DOI，核对题名后入库。已有 PDF 可拖到对应的文献条目下。查看 **入库进度**，等待图版或阅读笔记出现。
 5. 打开 PDF 核查原文。进入 **拾页写作**，按 `Ctrl + K` 搜索一段原文，确认来源后点 **引用**。在标题下选期刊样式，点 **导出 → 导出 Word**。
 
 [按一篇论文走通完整流程 →](docs/使用教程.md#用一篇论文走通流程)
 
+## 第一次配置解读与翻译
+
+在 **科研工具 → 设置与备份 → 解读模型** 中选择需要的服务。
+
+| 你的需求 | 怎样设置 |
+| --- | --- |
+| 只在本机读写 | 保持付费解读关闭，可直接使用本机导读、搜图和写作 |
+| 只想翻译 | 在 **PDF 与 SOP 翻译** 填写自己的 OpenAI API 密钥，点 **保存专用密钥**。无需开启付费解读 |
+| 自动深度解读 | 在 **深度解读** 选择厂商、填写模型和密钥并保存，再到 **每日选读 → 调整计划与预算** 设置限额和付费开关 |
+| 同时使用解读与翻译 | 翻译优先使用专用密钥，其次是旧版 OpenAI 密钥，再其次是保存的 OpenAI 解读密钥。设置页显示实际来源。其他厂商的密钥仅用于各自的解读服务 |
+
+![全新环境下的模型与翻译设置，图中已手动关闭自动任务](docs/images/translation.png)
+
 <details>
 <summary>可选 · 用 PowerShell 校验安装包</summary>
 
-在下载目录运行以下命令，将摘要与同一版本的 [SHA256SUMS.txt](https://github.com/Mercury-02/zotero-yemai/releases/download/v2.9.6/SHA256SUMS.txt) 比较。摘要不一致时先停止安装，重新核对下载来源。
+在下载目录运行以下命令，将摘要与同一版本的 [SHA256SUMS.txt](https://github.com/Mercury-02/zotero-yemai/releases/download/v2.9.7/SHA256SUMS.txt) 比较。摘要不一致时先停止安装，重新核对下载来源。
 
 ```powershell
-Get-FileHash -LiteralPath '.\Zotero-YeMai-2.9.6.xpi' -Algorithm SHA256
+Get-FileHash -LiteralPath '.\Zotero-YeMai-2.9.7.xpi' -Algorithm SHA256
 ```
 
 </details>
@@ -67,7 +82,7 @@ Get-FileHash -LiteralPath '.\Zotero-YeMai-2.9.6.xpi' -Algorithm SHA256
 | 以图搜图、拾页关联原文、草稿保存 | 索引和计算在本机。拾页的草稿、文本和向量会写入本地磁盘 |
 | 雷达、定时选读与全文获取 | 查询词或 DOI 发给选中的公开服务，获取原文时会访问相应下载地址 |
 | API 解读 | OpenAI 模式发送匹配的 PDF 和书目信息。DeepSeek、通义千问与自定义兼容模式发送提取文字、图注及书目信息 |
-| PDF 与 SOP 翻译 | 使用单独的原 OpenAI 凭据，按需发送文字，费用独立于解读预算。[配置翻译](docs/使用教程.md#单独配置翻译) |
+| PDF 与 SOP 翻译 | 按需向 OpenAI 发送要翻译的文字，费用独立于解读预算。[配置翻译](docs/使用教程.md#单独配置翻译) |
 | Zotero 同步 | 写入 Zotero 的条目和笔记会遵循 Zotero 自身的同步设置。外部链接文件需要单独管理 |
 
 模型设置提供连接测试，测试只查询模型信息。密钥由 Windows 当前账户加密。研究资料涉及保密要求时，请在入库前关闭自动处理并核对同步与外发范围。使用 AI 生成的解读和译文前，请核对原文。
@@ -78,7 +93,9 @@ Get-FileHash -LiteralPath '.\Zotero-YeMai-2.9.6.xpi' -Algorithm SHA256
 
 **改投期刊后怎样更换引文格式？** 在拾页原草稿中更换样式并重新导出。DOCX 内是排版后的引文和内部链接，Word 的 Zotero 插件无法直接刷新。
 
-**能在没有 D 盘的电脑上使用吗？** 可先试用图库和写作。当前版本的模型配置、翻译和部分本机处理依赖固定路径。请查看[环境检查](docs/使用教程.md#检查电脑)和[常见问题](docs/使用教程.md#常见问题)。
+**只有 C 盘，文件会放在哪里？** 新安装使用 `%LOCALAPPDATA%\JunResearch`。论文归档在其中的 `Papers`，内置组件在 `engines`。图库与拾页分别在 `%LOCALAPPDATA%\YeMai` 和 `%LOCALAPPDATA%\Shiye`。可在 **设置与备份 → 文库与备份** 查看实际位置。Zotero 原有的文库和附件位置不变。
+
+**从 2.9.6 升级会搬走已有论文吗？** 在原 Zotero 配置中安装新版即可。检测到旧设置和可写的 `D:\ZoteroResearch` 归档时会继续使用原目录。升级前请接好原磁盘。新版本不会自动搬迁或删除旧文件。若原盘离线，请先核对[资料位置](docs/使用教程.md#资料位置与安全退出)，再恢复自动任务。
 
 ## 开发与反馈
 

@@ -75,13 +75,13 @@ var ReadTranslate=(()=>{
   }
   return all
  }
- async function submit(script,texts){
+ async function submit(texts){
   const name='jr-translate-'+Services.uuid.generateUUID().toString().slice(1,-1);
   const job=PathUtils.join(PathUtils.profileDir,name+'.json'),result=PathUtils.join(PathUtils.profileDir,name+'.result');
   let response;
   try{
    await IOUtils.writeUTF8(job,JSON.stringify({paragraphs:texts,langto:'zh-CN'}),{mode:'create'});
-   await Zotero.Utilities.Internal.exec('D:\\python3.12\\pythonw.exe',['-I','-S','-B',script,job]);
+   await LocalRuntime.translate(job);
    response=JSON.parse(await IOUtils.readUTF8(result))
   }catch{throw Error('未收到完整的翻译回执，请先核对本机组件及用量。不会自动重试。')}
   finally{
@@ -106,14 +106,13 @@ var ReadTranslate=(()=>{
   const message='将向 OpenAI 发送 '+size+' 个原文字符，分 '+jobs.length+' 批翻译为中文。仅发送未缓存的文字，不发送 PDF 文件。按 API 用量单独计费，不占自动解读额度。译文仅缓存在本机。\n\n请确认允许外发以下原文。'+(preview.length>320?'下方为开头节选。':'')+'\n\n'+preview.slice(0,320)+(preview.length>320?'…':'');
   const ok=confirm?await confirm(message):Services.prompt.confirm(w||Zotero.getMainWindow(),'对照翻译 · 确认发送原文',message);
   if(ok!==true||!present())return null;
-  const script=PathUtils.join(PathUtils.parent(await JR.engine('review')),'translate.py');
   await IOUtils.makeDirectory(plan.root,{ignoreExisting:true});
   for(let i=0;i<jobs.length;i++){
    if(!present())return null;
    const batch=jobs[i];
    progress('翻译中 · '+(i+1)+' / '+jobs.length+' 批');
    if(!present())return null;
-   const {values,micro}=await submit(script,batch.map(x=>x[1]));
+   const {values,micro}=await submit(batch.map(x=>x[1]));
    batch.forEach(([key],n)=>{rows[key]=values[n].trim()});
    // Persist even when the user changed pages while this request ran.
    try{

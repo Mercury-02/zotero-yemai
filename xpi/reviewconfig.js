@@ -11,8 +11,7 @@ const vendors={
 };
 const pref='review.profile.v1';
 const lab=()=>/[\\/]hostlab[\\/]lab-[\w-]+[\\/]profile$/i.test(PathUtils.profileDir);
-const python='D:\\python3.12\\python.exe';
-let changing=false;
+let changing=false,translationBusy=false;
 function normalize(raw){
  if(raw===null)return null;
  const {vendor,model,input,output}=raw||{};
@@ -58,42 +57,27 @@ const target=p=>p?.base||vendor(p).base;
 const material=p=>!p||p.vendor==='openai'?'论文 PDF 与书目信息':'提取的全文文字、图注与书目信息';
 const name=p=>p?vendor(p).name:'OpenAI';
 const describes=p=>name(p)+' · '+(p?.model||vendor(p).model);
-async function invoke(args,data,limit=42000){
- // No shell and no user-provided arguments. Python -I -S isolates imports.
- const {Subprocess}=ChromeUtils.importESModule('resource://gre/modules/Subprocess.sys.mjs');
- let child,timer;
- try{
-  child=await Subprocess.call({command:python,arguments:['-I','-S','-B','-X','utf8',...args],stderr:'ignore'});
-  timer=setTimeout(()=>{try{child.kill()}catch{}},limit);
-  await child.stdin.write(JSON.stringify(data));
-  await child.stdin.close();
-  let buf='';
-  while(buf.length<65536){
-   const part=await child.stdout.readString();
-   if(!part)break;
-   buf+=part;
-  }
-  const result=await child.wait();
-  if(result.exitCode!==0||!buf||buf.length>=65536)throw Error();
-  return JSON.parse(buf);
- }catch{
-  try{child?.kill()}catch{}
-  throw Error('无法连接本机配置组件，请检查本机 Python 和解读程序。');
- }finally{clearTimeout(timer)}
-}
 async function call(op,profile,key=''){
  const p=normalize(profile);
- if(!['status','verify','save','clear'].includes(op))throw Error('无效的操作。');
+ if(!['status','verify','save','clear','translation-status','translation-save','translation-clear'].includes(op))throw Error('无效的操作。');
+ if(op.startsWith('translation-')&&(p||(op==='translation-save')!==!!key))throw Error('请检查翻译专用密钥。');
  if(typeof key!=='string'||key.length>1024||/[\s\x00-\x1f\x7f]/.test(key))throw Error('请检查 API 密钥格式。');
  if(key&&(p?.model===key||p?.base?.includes(key)))throw Error('密钥不能用作模型或接口地址。');
- const args=[await JR.engine('review'),'--provider'];
+ const args=['--provider'];
  if(lab())args.push('--lab-dir',PathUtils.profileDir);
- const resp=await invoke(args,{op,profile:p,...(key?{key}:{})});
+ const resp=await LocalRuntime.json(args,{op,profile:p,...(key?{key}:{})},42000);
  if(resp?.ok!==true){
   const msg=String(resp?.error||'请检查凭据和模型设置。').slice(0,220);
   throw Error(key&&msg.includes(key)||/sk-[A-Za-z0-9]/i.test(msg)?'服务未通过验证，请检查密钥。':msg);
  }
- return {configured:resp.configured===true,legacy:resp.legacy===true};
+ return {configured:resp.configured===true,legacy:resp.legacy===true,dedicated:resp.dedicated===true};
+}
+async function updateTranslation(op,key=''){
+ if(!['save','clear'].includes(op))throw Error('无效的翻译设置。');
+ if(translationBusy)throw Error('正在保存翻译设置，请稍后再试。');
+ translationBusy=true;
+ try{return await call('translation-'+op,null,key)}
+ finally{translationBusy=false}
 }
 async function ready(){
  if(changing)throw Error('正在切换解读配置，请稍后再试。');
@@ -123,21 +107,21 @@ async function update(op,profile,key=''){
  }finally{changing=false}
 }
 async function locations(){
- const path=PathUtils.join.bind(PathUtils),dir=Zotero.DataDirectory.dir,local=Services.env.get('LOCALAPPDATA');
- const root=lab()?PathUtils.profileDir:'D:\\ZoteroResearch';
- const fallback=path(local,'JunResearch','Papers');
- const papers=path(root,'Papers');
+ const path=PathUtils.join.bind(PathUtils),dir=Zotero.DataDirectory.dir,local=LocalRuntime.appData();
+ const root=LocalRuntime.root();
  const rows=[
   ['Zotero 数据目录','条目、笔记、分类与期刊样式',dir],
   ['附件存储','Zotero 管理的 PDF 和附件',path(dir,'storage')],
-  ['论文归档','选读原文、解读报告与图版',!lab()&&!await IOUtils.exists(papers)&&await IOUtils.exists(fallback)?fallback:papers],
+  ['论文归档','选读原文、解读报告与图版',LocalRuntime.papers()],
   ['叶脉图库','本机图版索引、图集与收藏',path(local,'YeMai')],
   ['拾页写作','草稿、引用记录与原文索引',path(local,'Shiye')],
-  ['迁移备份','迁移时保留的文件，不会自动更新',path(root,'Backups')]
+  ['迁移备份','迁移时保留的文件，不会自动更新',path(root,'Backups')],
+  ['叶脉工作目录',LocalRuntime.legacy()?'沿用原目录，含加密凭据和解读缓存':'当前账户的加密凭据和解读缓存',root],
+  ['内置组件','随安装包提供，首次使用时自动解包',path(LocalRuntime.local(),'engines')]
  ];
  // Read final targets, including NTFS directory junctions, rather than
  // guessing where the user stores Zotero or following arbitrary page input.
- const resolved=await invoke(['-c','import json,sys,os;print(json.dumps([os.path.realpath(p) for p in json.load(sys.stdin)]))'],rows.map(r=>r[2]),6000).catch(()=>[]);
+ const resolved=await LocalRuntime.json(['--realpaths'],rows.map(r=>r[2]),20000).catch(()=>[]);
  return Promise.all(rows.map(async([label,help,original],i)=>{
   const target=typeof resolved[i]==='string'&&/^[A-Za-z]:[\\/]/.test(resolved[i])?resolved[i]:original;
   const exists=await IOUtils.stat(target).then(s=>s.type==='directory',()=>false);
@@ -145,5 +129,6 @@ async function locations(){
  }));
 }
 return {vendors,read,current,name,describes,target,material,normalize,ready,update,locations,
+ translationStatus:()=>call('translation-status',null),updateTranslation,
  status:p=>call('status',p),verify:(p,k)=>call('verify',p,k),get busy(){return changing}};
 })();

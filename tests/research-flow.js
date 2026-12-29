@@ -1,6 +1,6 @@
 // Offline host integration. All fixtures are created inside hostlab.
 async function test({win,doc,OPTIONS,sleep,report,record}){
- const local=Services.env.get('LOCALAPPDATA');
+ const local=PathUtils.join(PathUtils.parent(Services.dirsvc.get('TmpD',Components.interfaces.nsIFile).path),'local');
  if(OPTIONS.profile!==PathUtils.profileDir||OPTIONS.data!==Zotero.DataDirectory.dir||
   !/[\\/]hostlab[\\/]lab-[\w-]+[\\/]profile$/.test(OPTIONS.profile)||
   PathUtils.parent(local)!==PathUtils.parent(OPTIONS.profile))throw Error('Lab only');

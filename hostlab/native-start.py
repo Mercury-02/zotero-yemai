@@ -113,6 +113,7 @@ def launch(base, phase, cfg):
                LOCALAPPDATA=str(base/'local'), APPDATA=str(base/'roaming'),
                TEMP=str(base/'tmp'), TMP=str(base/'tmp'),
                VEIN_DATA_DIR=str(base/'local'/'YeMai'), VEIN_DAILY_DIR=str(base/'Papers'))
+    run.isolated_env(env)
     si = subprocess.STARTUPINFO()
     si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     si.wShowWindow = subprocess.SW_HIDE

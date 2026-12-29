@@ -1,7 +1,7 @@
 var JR=(function(){
 'use strict';
-const cc=Components.classes,ci=Components.interfaces,env=k=>Services.env.get(k),join=(...a)=>PathUtils.join(...a);
-const user=()=>Zotero.Libraries.userLibraryID,local=()=>env('LOCALAPPDATA'),home=()=>join(local(),'JunResearch');
+const cc=Components.classes,ci=Components.interfaces,join=(...a)=>PathUtils.join(...a);
+const user=()=>Zotero.Libraries.userLibraryID,local=()=>LocalRuntime.appData(),home=()=>LocalRuntime.local();
 let root,cache,ym=null,linking=null,clock,running=false,stopped=false,versions={},synced=false;
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),warn=e=>Zotero.logError(e);
 const file=p=>Zotero.File.pathToFile(p);
@@ -18,43 +18,12 @@ function digest(f){
     return Array.from(hash.finish(false),c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
   }finally{input.close()}
 }
-async function scriptEngine(name){
-  const info=JunFiles[name],entry=name+'.py';
-  const base=join(home(),'engines',name+'-'+info.hash.slice(0,16));
-  const parts=info.parts.map(p=>{
-    if(!/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:py|txt|dll|md|docx|json)$/.test(p.name))throw Error('本机组件路径无效。');
-    return {...p,path:p.name.split('/')};
-  });
-  const valid=dir=>parts.every(p=>{
-    try{const f=file(join(dir,...p.path));return f.isFile()&&f.fileSize===p.size&&digest(f)===p.hash}
-    catch{return false}
-  });
-  let dir=base;
-  for(let i=0;i<3;i++){
-    if(valid(dir))return join(dir,entry);
-    if(!await IOUtils.exists(dir))break;
-    dir=base+'-repair-'+(i+1);
-  }
-  if(await IOUtils.exists(dir)){
-    if(valid(dir))return join(dir,entry);
-    dir=base+'-'+Services.uuid.generateUUID().toString().slice(1,9);
-  }
-  for(const folder of new Set(parts.map(p=>PathUtils.parent(join(dir,...p.path))))){
-    await IOUtils.makeDirectory(folder,{createAncestors:true,ignoreExisting:true});
-  }
-  const src=Services.io.newURI(root);
-  if(src.scheme!=='jar')throw Error('请用完整 XPI 安装。');
-  const archive=src.QueryInterface(ci.nsIJARURI).JARFile.QueryInterface(ci.nsIFileURL).file;
-  const zip=cc['@mozilla.org/libjar/zip-reader;1'].createInstance(ci.nsIZipReader);
-  zip.open(archive);
-  try{for(const p of parts)zip.extract('engines/'+name+'/'+p.name,file(join(dir,...p.path)))}
-  finally{zip.close()}
-  if(!valid(dir))throw Error('本机解读组件校验失败，未提交付费请求。');
-  return join(dir,entry);
-}
 async function engine(name){
-  if(name==='review')return scriptEngine(name);
-  if(versions[name])return versions[name];
+  if(versions[name]){
+    if(name!=='YeMaiReview')return versions[name];
+    try{if(digest(file(versions[name]))===JunFiles[name].hash)return versions[name]}catch{}
+    delete versions[name];
+  }
   const info=JunFiles[name],dir=join(home(),'engines',info.hash.slice(0,16));
   await IOUtils.makeDirectory(dir,{ignoreExisting:true,createAncestors:true});
   const filename=name+'.exe';
@@ -139,7 +108,7 @@ function decodeIndex(raw){
 // both. Keep its index scoped to this Zotero profile, away from the XPI.
 async function mirrorPath(){
  try{
-  const base='D:\\ZoteroResearch',name=PathUtils.filename(PathUtils.profileDir);
+  const base=LocalRuntime.root(),name=PathUtils.filename(PathUtils.profileDir);
   if(/[\\/]hostlab[\\/]/i.test(PathUtils.profileDir)||!name||name==='.'||name==='..')return null;
   if(await IOUtils.exists(join(base,'Papers')))return join(base,'Indexes',name,'zotero-index-v1.json');
  }catch{}
@@ -198,7 +167,7 @@ async function snapshot(){
   let clock;
   try{
    await Promise.race([
-    Zotero.Utilities.Internal.exec(exe,['--zotero','--snapshot']),
+    Zotero.Utilities.Internal.exec(exe,['--zotero','--snapshot','--papers',LocalRuntime.papers()]),
     new Promise((_,reject)=>{clock=setTimeout(()=>reject(Error('后台索引仍在生成。')),85000)})
    ]);
   }finally{clearTimeout(clock)}
@@ -263,7 +232,8 @@ async function connect(){
   for(let attempt=0;attempt<2&&!stopped;attempt++){
    sid=session();
    const p=cc['@mozilla.org/process/util;1'].createInstance(ci.nsIProcess);
-   p.init(file(exe));p.runwAsync(['--zotero','--session-id',sid],3,{observe(){}});
+   const args=['--zotero','--session-id',sid,'--papers',LocalRuntime.papers()];
+   p.init(file(exe));p.runwAsync(args,args.length,{observe(){}});
    const end=Date.now()+38000;
    do{
     await wait(215);
@@ -823,12 +793,7 @@ function schedule(){
  };
  setTimeout(tick,12000);clock=setInterval(tick,900000)
 }
-async function pipeline(){
- const python=await IOUtils.exists('D:\\python3.12\\pythonw.exe');
- const key=await IOUtils.exists('D:\\ZoteroResearch\\Private\\openai.dpapi');
- return [python?'本机 Python 已就绪。':'找不到本机 Python。',key?'已找到 Windows 加密凭据。':'本机尚未配置加密凭据。'];
-}
-return {init(r){root=r},stop,lib,launch,writer,capture,src,openMarkdown,galleryAttachment,gallerySource,librarySelection,parent,roots,docs,meta,field,doi,norm,lookup,matchArticles,collections,targets,importMany,visit,showItem,openPage,fromKey,copy,batchStatus,attachmentBusy,noteForPaper,escape,radarRead,radar,schedule,readPref,configure,pipeline,user,engine,connect,refreshLeaf,validURL,clean,sha256:path=>digest(file(path)),
+return {init(r){root=r},stop,lib,launch,writer,capture,src,openMarkdown,galleryAttachment,gallerySource,librarySelection,parent,roots,docs,meta,field,doi,norm,lookup,matchArticles,collections,targets,importMany,visit,showItem,openPage,fromKey,copy,batchStatus,attachmentBusy,noteForPaper,escape,radarRead,radar,schedule,readPref,configure,user,engine,connect,refreshLeaf,validURL,clean,sha256:path=>digest(file(path)),
  state:boardState,emptyLibrary,needsRepair,
  get importing(){return metadataBusy()},get cache(){return cache},get running(){return running}};
 })();

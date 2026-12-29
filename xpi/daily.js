@@ -338,15 +338,11 @@ function render(p,doc,row){
   return {markdown,note};
 }
 async function archive(key){
-  const bases=isLab()?[join(PathUtils.profileDir,"Papers")]:["D:\\ZoteroResearch\\Papers",join(Services.env.get("LOCALAPPDATA"),"JunResearch","Papers")];
-  for(const base of bases){
-    try{
-      const dir=join(base,key);
-      await IOUtils.makeDirectory(dir,{ignoreExisting:true,createAncestors:true});
-      return dir;
-    }catch{}
-  }
-  throw Error("无法创建论文归档目录，请检查可用空间和写入权限。");
+  const dir=join(LocalRuntime.papers(),key);
+  try{
+    await IOUtils.makeDirectory(dir,{ignoreExisting:true,createAncestors:true});
+    return dir;
+  }catch{throw Error("无法创建论文归档目录，请检查可用空间和写入权限。")}
 }
 async function addFile(path,title,contentType,id){
   return Zotero.Attachments.linkFromFile({file:path,parentItemID:id,contentType,title});
@@ -360,15 +356,14 @@ function track(row){
 // The local worker reads the current user's encrypted credential.
 // Commit the reservation and recovery marker before starting the worker.
 // Recovery reads its result; it never makes a second paid request.
-const interpreter='D:\\python3.12\\pythonw.exe';
 async function checkLocal(profile=activeProfile()){
   if(!sameProfile(profile))throw Error('解读服务正在更新，请稍后再试。');
-  if(!await IOUtils.exists(interpreter))throw Error("找不到本机 Python。");
+  await LocalRuntime.engine();
   if(!isLab()){
     if(typeof ReviewConfig!=='undefined'&&ReviewConfig.read?.()?.invalid)
       throw Error('模型设置异常，请重新保存后再启用解读。');
     if(profile)await ReviewConfig.ready();
-    else if(!await IOUtils.exists('D:\\ZoteroResearch\\Private\\openai.dpapi'))throw Error('未找到本机加密凭据。');
+    else if(!await IOUtils.exists(join(LocalRuntime.root(),'Private','openai.dpapi')))throw Error('尚无原 OpenAI 密钥。请在「设置与备份 → 解读模型」选择厂商并保存 API 密钥。');
   }
   if(!sameProfile(profile))throw Error('解读服务已变化，请重新确认。');
 }
@@ -449,8 +444,7 @@ async function finishReview(job,ended=false){
     if(!ended&&Date.now()-job.started<21*60000)return null;
     // Only read the completed local cache. Never start another model request here.
     try{
-      const script=await JR.engine('review');
-      await Zotero.Utilities.Internal.exec(interpreter,['-I','-S','-B',script,dir,'--restore']);
+      await LocalRuntime.review(dir,true);
     }catch{}
     if(!await IOUtils.exists(result)){
       row.status='解读用量未确认，自动解读已暂停，未重复提交。';
@@ -539,7 +533,6 @@ async function originalReview(row,p,progress,valid=()=>true){
   const canSubmit=()=>!stopped&&!configuring&&!pending()&&prefs().ai&&
     sameProfile(profile)&&enough(profile)&&valid();
   if(!canSubmit())throw Error('已暂停新的付费请求。');
-  const script=await JR.engine('review');
   await checkLocal(profile);
   const paper={};
   for(const field of ['title','doi','date','url','journal','authors','preprint','source','topic','abstract'])paper[field]=p[field];
@@ -577,7 +570,7 @@ async function originalReview(row,p,progress,valid=()=>true){
   }
   set('pending',JSON.stringify(job));set('usd.'+job.month,job.base+reservation(profile),true);
   progress(profile?'本机正在调用 '+profile.model+' 解读论文，完成后自动关联到文献':'本机正在调用 OpenAI 逐图解读 PDF，完成后自动关联到文献');
-  try{await Zotero.Utilities.Internal.exec(interpreter,['-I','-S','-B',script,row.dir])}catch(e){Zotero.logError(e)}
+  try{await LocalRuntime.review(row.dir)}catch(e){Zotero.logError(e)}
   if(stopped)return row;
   return await finishReview(job,true);
 }

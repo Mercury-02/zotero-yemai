@@ -64,7 +64,10 @@ def _fill(rgb):
 
 @lru_cache(maxsize=2)
 def _font(bold):
-    path = Path(os.environ.get('WINDIR', r'C:\Windows')) / 'Fonts'
+    windows = os.environ.get('WINDIR') or os.environ.get('SystemRoot')
+    if not windows:
+        return None
+    path = Path(windows) / 'Fonts'
     try:
         return ImageFont.truetype(str(path / ('msyhbd.ttc' if bold else 'msyh.ttc')), 100)
     except OSError:
