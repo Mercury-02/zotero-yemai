@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.dll binary
+*.png binary
+*.ico binary
+*.jpg binary
+*.webp binary
+*.ps1 text eol=crlf
+bridge/notices/** -text
+shiye/licenses/** -text
+legacy-local/pdfium-licenses/** -text

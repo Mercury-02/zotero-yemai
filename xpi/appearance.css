@@ -1,0 +1,103 @@
+/* The host sets the theme on this document. Keep these overrides last so
+   the OS preference cannot override an explicit choice in the workbench. */
+:root[data-theme="light"] button.primary { background:var(--green) }
+:root[data-theme="light"] button.primary:hover:not(:disabled) { background:#25775c }
+:root[data-theme="light"] :is(.accent,.selection) { border-color:#bdd6c6 }
+:root[data-theme="light"] #view>.selection { border-color:#d4e5d7 }
+
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --paper:#151d1a;
+  --card:#1e2925;
+  --ink:#f0f6f2;
+  --text:#dfebe4;
+  --muted:#acc0b6;
+  --line:#374a42;
+  --green:#92d7b8;
+  --pale:#263f35;
+  --warm:#ffd494;
+  --cream:#473725;
+  --shadow:0 2px 5px #0002;
+  --field-edge:#627f75;
+  --active-edge:#60997f;
+  --hover:#293a33;
+  --secondary:#c2d1c9;
+  --scrim:rgba(4,10,7,.64);
+  scrollbar-color:#536d60 transparent;
+}
+:root[data-theme="dark"] #app {
+  --focus:var(--green);
+  --elevated:0 16px 50px #0006,0 0 0 1px var(--line);
+}
+:root[data-theme="dark"] ::selection { color:#fff;background:#356c54 }
+:root[data-theme="dark"] :is(#scroll,nav) { scrollbar-color:inherit }
+:root[data-theme="dark"] :is(nav h4,nav button small,footer b),
+:root[data-theme="dark"] #leafMessage { color:var(--muted) }
+:root[data-theme="dark"] nav button { color:var(--secondary) }
+:root[data-theme="dark"] nav button:hover:not(:disabled,.on) { background:var(--hover);color:var(--ink) }
+:root[data-theme="dark"] nav button.on,
+:root[data-theme="dark"] nav button.on:hover:not(:disabled),
+:root[data-theme="dark"] nav button.on small { color:var(--green);background:var(--pale) }
+
+/* Keep the controls distinct from cards without recoloring their contents. */
+:root[data-theme="dark"] :is(input:not([type=checkbox]),select,textarea) {
+  border-color:var(--field-edge);
+  caret-color:var(--green);
+}
+:root[data-theme="dark"] :is(input,textarea)::placeholder { color:var(--muted);opacity:1 }
+:root[data-theme="dark"] input[type=checkbox] { accent-color:var(--green) }
+:root[data-theme="dark"] :is(button,input,textarea,select,summary):focus-visible { outline-color:var(--green) }
+:root[data-theme="dark"] button:hover:not(:disabled,.primary) { border-color:var(--active-edge) }
+:root[data-theme="dark"] button.primary {
+  background:var(--green);
+  border-color:transparent;
+  color:#112e23;
+}
+:root[data-theme="dark"] button.primary:hover:not(:disabled) { background:#ade8cb }
+:root[data-theme="dark"] .kb :is(.kb-facets,.kb-stats) .kb-current {
+  box-shadow:inset 0 0 0 1px var(--active-edge);
+}
+
+/* Intake, reading notes, plan and settings. */
+:root[data-theme="dark"] .radarBar { background:var(--card) }
+:root[data-theme="dark"] #view>article.paper.checked {
+  background:#233b31;
+  border-color:var(--active-edge);
+}
+:root[data-theme="dark"] :is(.weekPaper:first-child,.accent,.selection,.blank) { border-color:#486957 }
+:root[data-theme="dark"] #view>.selection { background:linear-gradient(105deg,#253f34,var(--card)) }
+:root[data-theme="dark"] :is(#usageCurrent,.excerpt,#view .selection .byline) { color:var(--secondary) }
+:root[data-theme="dark"] .notesList mark { color:#ffe3a6;background:#5c4723 }
+:root[data-theme="dark"] .control { box-shadow:0 4px 16px #0003 }
+:root[data-theme="dark"] progress,
+:root[data-theme="dark"] .planCard #budgetMeter { background:var(--line);accent-color:var(--green) }
+:root[data-theme="dark"] progress::-moz-progress-bar { background:var(--green) }
+:root[data-theme="dark"] #budgetMeter::-moz-progress-bar { background:var(--green) }
+
+/* Search, dialogs and messages. */
+:root[data-theme="dark"] #paperFinder,
+:root[data-theme="dark"] .modal { box-shadow:var(--elevated) }
+:root[data-theme="dark"] #layer,
+:root[data-theme="dark"] #paperFinder::backdrop { background:var(--scrim) }
+:root[data-theme="dark"] .finderKeys { background:var(--paper) }
+:root[data-theme="dark"] #paperHits [role=option]:hover { background:var(--hover) }
+:root[data-theme="dark"] #paperHits [aria-selected=true],
+:root[data-theme="dark"] #paperHits [aria-selected=true]:hover {
+  background:var(--pale);
+  box-shadow:inset 3px 0 var(--green);
+}
+:root[data-theme="dark"] #paperHits .tag { color:var(--green);background:var(--paper) }
+:root[data-theme="dark"] #status {
+  color:var(--ink);
+  background:#244937;
+  box-shadow:0 6px 25px #0005,0 0 0 1px var(--active-edge);
+}
+
+/* Frame backgrounds cover startup and offline fallback, not paper images.
+   Transparent figures keep the original white substrate for black labels. */
+:root[data-theme="dark"] :is(#leafStage,#leafWaiting,#embedded) { background:var(--paper) }
+:root[data-theme="dark"] #leafWaiting { color:var(--green) }
+:root[data-theme="dark"] #embedBar { background:var(--card) }
+:root[data-theme="dark"] :is(#embedHost,#writerHost)>browser { background:var(--paper)!important }
+:root[data-theme="dark"] #fallbackNotice { background:var(--pale) }
+:root[data-theme="dark"] .photo:not(:has(img)) { color:var(--muted);background:var(--paper) }

@@ -1,0 +1,128 @@
+/* Shared tool surfaces below the Zotero tab strip. */
+#app{--radius:12px;--elevated:0 12px 35px #153c2d20;--focus:#237456}
+#app>main>header{min-height:63px;gap:12px;flex-wrap:wrap;padding-block:10px}
+#app>main>header h1{font-size:18px}
+#app>aside{scrollbar-width:thin}
+#app>aside nav button[aria-current="page"]{font-weight:650}
+#app>aside nav button{border-radius:8px}
+header #context{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#scroll{scrollbar-gutter:stable;scroll-padding:90px 0 30px}
+#view{padding-top:24px}
+#view input[type=search]{min-width:min(230px,100%);flex:1 1 250px}
+#app[data-page=radar] #view,#app[data-page=selected] #view{max-width:1330px}
+#app[data-page=settings] #view{max-width:1230px}
+#app[data-page=inbox] #view,#app[data-page=daily] #view{max-width:1530px}
+#view>article,#view .readingCard,.dailyLayout article,.settingsGrid article,.radarBar{
+ border-radius:var(--radius);box-shadow:0 1px 3px #193a2405
+}
+#view article h3{line-height:1.52;text-wrap:pretty}
+#view button,.finderTop button{transition:background-color .12s,border-color .12s}
+#view button:focus-visible,#view input:focus-visible,#view summary:focus-visible{outline-color:var(--focus)}
+#view>article.paper{margin-bottom:10px;padding:17px 20px}
+#view>article.paper.checked{border-color:#89b6a2;background:#f2faf4}
+.paper>div>small{display:block;line-height:1.7}
+.paper .pick{cursor:pointer}
+.paper h3{max-width:98ch}
+.paper details p{max-width:89ch;font-size:14px;line-height:1.8}
+.radarBar{background:#fff;padding:18px 20px;border:1px solid var(--line)}
+.radarBar .hint{font-size:12.5px}
+.radarBar .row>*{min-height:40px}
+.radarBar select{max-width:100%}
+.pair>.topic{padding:17px 20px}
+.pair>.topic>small:first-child{color:var(--green);font-weight:600}
+.pair>.topic h3{font-size:16px}
+.control{top:6px;gap:8px}
+.control select{max-width:min(220px,100%)}
+.control:has(+.paper){margin-bottom:15px}
+#view>.selection{padding:23px 26px;background:linear-gradient(100deg,#e9f3e9,#f6faf6);border-color:#d4e5d7;margin-bottom:18px}
+#view>.selection h3{margin:7px 0 12px;font-size:20px;max-width:85ch}
+#view .selection .byline{font-size:13px;color:#526b60;margin:-4px 0 16px}
+.attachedFiles button{display:block;text-align:left;max-width:100%;overflow-wrap:anywhere}
+.catalogbar{position:sticky;top:0;background:var(--paper);z-index:3;padding:10px 0;margin:-10px 0 0}
+.catalogbar+.heading{margin-top:8px}
+.notesList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(490px,100%),1fr));gap:14px;margin-bottom:16px}
+.notesList .readingCard{display:flex;flex-direction:column;min-width:0;margin:0;padding:18px 22px}
+.notesList .readingCard>div:last-child{margin-top:auto}
+.notesList .readingCard h3{font-size:16.5px}
+.notesList .excerpt{font-size:14px;color:#425b50;line-height:1.85;margin:5px 0 16px}
+.notesList mark{background:#f8e6ad;border-radius:3px;color:#563f16}
+.settingsGrid{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px}
+.settingsGrid>article{min-width:0;margin:0;padding:22px 24px}
+.settingsGrid>article:first-child{grid-column:1/-1}
+.settingsGrid>article:last-child{grid-column:1/-1}
+.settingsGrid h2{font-size:16px}
+.settingsGrid .hint{line-height:1.8}
+.dailyLayout{display:grid;grid-template-columns:minmax(0,1fr) clamp(326px,26vw,384px);gap:23px;align-items:start}
+.dailyBody{grid-row:1;grid-column:1;min-width:0}
+.dailyTools{grid-column:2;grid-row:1;min-width:0;position:sticky;top:16px}
+.dailyTools:has(details[open]){position:static}
+.dailyTools .planCard{padding:20px}
+.dailyTools .planCard h2{font-size:17px}
+.planCard #runSelection{margin-left:auto}
+.planCard #budgetMeter{display:block;width:100%;height:6px;border:none;border-radius:8px;overflow:hidden;background:#e9efea;margin:10px 0 16px;accent-color:var(--green)}
+#budgetMeter::-moz-progress-bar{background:#3b8a65;border-radius:8px}
+.dailyBody>.sectionSwitch{margin-top:0;gap:23px}
+.sectionSwitch button.on span{background:var(--pale);padding:2px 7px;border-radius:8px}
+.sectionSwitch button span:empty{display:none}
+.dailyBody .intake-box{padding:18px 21px}
+.intake-box>.row{gap:8px}
+.intake-box .jr-qrow{gap:14px;align-items:center;padding-block:14px}
+.intake-box .recentHeading h4{margin:0}
+.intake-box .recentHeading{margin-top:14px}
+.jr-qrow .row{max-width:100%}
+.jr-qrow .row .text{padding-inline:4px}
+.weekPaper{padding:20px 22px}
+.weekPaper h3{font-size:17px;margin:9px 0 13px}
+.weekPaper:first-child{border-color:#ccdfd1}
+#weekStatus{font-size:13px}
+#paperFinder{position:fixed;inset:clamp(20px,10vh,150px) 0 auto;margin:0 auto;width:min(770px,94vw);max-height:86vh;padding:0;border:none;
+ border-radius:16px;box-shadow:0 20px 80px #0d281940;background:var(--card);color:var(--ink);overflow:hidden}
+#paperFinder::backdrop{background:rgba(19,46,36,.29)}
+.finderBox{display:flex;flex-direction:column;max-height:85vh}
+.finderTop,.finderMeta,.finderKeys,#paperHits [role=option]{display:flex;align-items:center;gap:14px;padding:13px 20px;flex:none}
+.finderTop{border-bottom:1px solid var(--line)}
+.finderTop svg{color:var(--green);height:22px;width:22px}
+#paperQuery{flex:1;min-width:0;min-height:40px;font-size:17px;outline:none;border:none;padding:0}
+.finderMeta,.finderKeys{font-size:12px;color:var(--muted);justify-content:space-between}
+.finderMeta b{color:var(--green)}
+.finderKeys{border-top:1px solid var(--line);background:#f8faf8}
+#paperHits{overflow:auto;scrollbar-width:thin;min-height:70px;padding:0 10px 10px}
+#paperHits [role=option]{padding:11px 13px;justify-content:space-between;border-radius:9px;cursor:pointer;scroll-margin-block:8px}
+#paperHits [aria-selected=true]{background:#e7f2ea;box-shadow:inset 3px 0 #277552}
+#paperHits [role=option]:hover{background:#eef6ef}
+#paperHits [role=option]>div{min-width:0}
+#paperHits strong{font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.55;overflow-wrap:anywhere}
+#paperHits small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-top:3px}
+#paperHits .tag{white-space:nowrap;flex:none;color:#1e634a;background:#ffffffac}
+.emptySearch{padding:6px 12px;color:var(--muted)}
+@media(max-width:1400px){.dailyLayout{gap:16px}.intake-box .jr-qrow{flex-wrap:wrap;gap:6px}.dailyTools .planCard{padding:16px}.dailyTools .planCard .row{gap:8px}}
+@media(max-width:1130px){
+ .dailyLayout,.settingsGrid{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+ .dailyTools{position:static}.dailyTools .planCard{margin-bottom:0}
+ .dailyBody .intake-box{margin-bottom:0}
+ .dailyTools .planCard{padding:15px 18px}
+}
+@media(max-width:880px){
+ #view{padding:16px 15px 54px}
+ #app>main>header{padding-inline:16px;gap:8px;min-height:53px}
+ #app>main>header h1{font-size:16px}
+ #view>.selection,.settingsGrid>article,.dailyBody .intake-box,#view>article.paper,.radarBar{padding:14px 15px}
+ #view .selection h3{font-size:17px}
+ .control,.catalogbar{position:static}
+ .radarBar .row{gap:7px}
+ .control .push{display:none}
+ .notesList .readingCard{padding:14px 16px}
+}
+@media(max-width:680px){
+ #app>aside nav{overflow-x:auto;flex-wrap:nowrap}
+ #app>main>header #context{order:4;width:100%;margin:0}
+ #view input[type=search]{flex-basis:100%}
+ .catalogbar{margin-top:0;padding-top:0}
+ .finderTop,.finderMeta,.finderKeys{padding:10px 13px;gap:8px}
+ #paperQuery{font-size:14px}
+ .finderTop svg{display:none}
+ .row input,.row select{max-width:100%}
+ .dailyBody>.sectionSwitch{gap:13px}
+ .dailyBody .sectionSwitch button{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#app button,.loader{transition:none;animation:none}}

@@ -1,0 +1,30 @@
+拾页 · 第三方组件及许可文件
+
+下列路径均相对于本目录。许可文件保留上游原文。部分发行包同时附有其他平台或可选功能的声明。
+
+本地检索
+• 多语言 E5 Small 的原始模型卡标注 MIT。Microsoft 的 E5 项目指定 UniLM 仓库根目录的许可文件，原文见 E5/Microsoft-UniLM-MIT.txt。
+  https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3
+  https://github.com/microsoft/unilm/tree/master/e5
+  https://github.com/microsoft/unilm/blob/master/LICENSE
+• 量化 ONNX 权重、分词器数据和模型配置取自 Xenova/multilingual-e5-small。该版本的模型卡注明上述基模型，仓库未另附独立许可证。文件摘要见 E5/SHA256.txt。
+  https://huggingface.co/Xenova/multilingual-e5-small/tree/761b726dd34fb83930e26aab4e9ac3899aa1fa78
+• Hugging Face Tokenizers 0.22.2 分词库采用 Apache 2.0，原文见 Tokenizers.txt。
+  https://github.com/huggingface/tokenizers/blob/v0.22.2/LICENSE
+• ONNX Runtime 1.22.1 的 MIT 许可及依赖声明见 ONNX-Runtime/。
+• NumPy 2.2.6 及随包分发的 OpenBLAS 等组件声明见 NumPy/。
+
+文件提取
+• pypdfium2 5.16.1 采用 Apache 2.0 或 BSD 3-Clause。版权标注为 2026 geisserml <geisserml@gmail.com>。许可原文见 pypdfium2/LICENSES/。
+• PDFium 161.0.8216.0 许可原文见 pypdfium2/BUILD_LICENSES/pdfium.txt。该目录也保留了发行包随附的依赖声明。
+  PDFium 的字体处理使用了 FreeType 项目的代码（https://freetype.org/）。
+  This software is based in part on the work of the Independent JPEG Group.
+
+运行环境与打包
+• Python 3.12.0 的许可及随附声明见 Python/LICENSE.txt。同目录补充了运行环境中的 Expat 2.5.0、zlib 1.2.13 和 OpenSSL 3.0.11 许可。
+  https://github.com/libexpat/libexpat/blob/R_2_5_0/expat/COPYING
+  https://github.com/madler/zlib/blob/v1.2.13/LICENSE
+  https://github.com/openssl/openssl/blob/openssl-3.0.11/LICENSE.txt
+• SQLite 3.42.0 的公有领域声明见 SQLite.md。
+  https://github.com/sqlite/sqlite/blob/version-3.42.0/LICENSE.md
+• PyInstaller 6.16.0 的许可和引导程序例外条款见 PyInstaller/COPYING.txt。相关打包钩子的声明见 PyInstaller/hooks-contrib.txt。

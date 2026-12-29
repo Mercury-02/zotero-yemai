@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN">
+<head>
+<meta charset="UTF-8"/><title>叶脉阅读</title><link rel="stylesheet" href="readerpane.css"/>
+</head>
+<body>
+<button id="expand" title="展开深度解读" hidden="hidden"><img src="leaf.svg" alt=""/>深度解读</button>
+<main id="panes">
+<section id="analysis" aria-label="深度解读">
+<header><img src="leaf.svg" alt=""/><strong>深度解读</strong><span class="space"></span>
+<button id="bilingual" aria-pressed="false"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M2 5h10M7 2v3M10 5q-1 7-8 10M4 8q2 4 5 5M10 18l4-10 4 10M12 15h5"/></svg>对照翻译</button>
+<button id="window-theme" hidden="hidden"></button>
+<button id="collapse" aria-label="收起深度解读" title="收起深度解读"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M12 3v14M6 7l3 3-3 3"/></svg></button></header>
+<nav class="actions" id="tools" hidden="hidden">
+<select id="chapters" aria-label="解读目录"></select>
+<button id="jump" hidden="hidden">本页图解</button>
+<button id="edit" title="在 Zotero 文库中打开这篇解读笔记">编辑笔记</button>
+</nav>
+<div id="notice" role="status" hidden="hidden"></div>
+<article id="article" class="scroll" tabindex="0"></article>
+</section>
+</main>
+</body>
+</html>

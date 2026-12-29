@@ -1,0 +1,18 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const code=fs.readFileSync(path.join(__dirname,"../xpi/intake.js"),"utf8");
+const test=vm.runInNewContext('('+code.slice(code.indexOf('function embeddedAnnotations('),code.indexOf('async function localPages('))+')');
+const check=(s,expected)=>assert.equal(test(Buffer.from(s,'latin1')),expected);
+const root='%PDF-1.7\n1 0 obj\n<</Dests 5 0 R /EmbeddedFiles 865 0 R>>\nendobj\n';
+const empty='865 0 obj\n<<>>\nendobj\n';
+check(root+empty+'%%EOF',false);
+check(root+empty+'865 0 obj\n<</Names[1 0 R]>>\nendobj\n%%EOF',true);
+check(root+'865 0 obj\n<</Names[1 0 R]>>\nendobj\n%%EOF',true);
+check(root+'%%EOF',true);
+check(root+empty+'%%EOF\nxref\n%%EOF',true);
+check(root+empty+'/Subtype/Highlight\n%%EOF',true);
+check(root+empty+'/Type/EmbeddedFile\n%%EOF',true);
+check(root+empty+'/Subtype/Link\n%%EOF',false);
+check(' '.repeat(16380)+'/Subtype/Text',true);
+check('no name tree',false);
+if(process.argv[2])assert.equal(test(fs.readFileSync(process.argv[2])),false);
+console.log('attachment guard passed');

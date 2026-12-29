@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="session" content="__SHIYE_TOKEN__">
+<meta name="zotero-sync" content="2">
+<meta name="zotero-word" content="1">
+<title>拾页 · 本地写作助手</title>
+<link rel="icon" type="image/svg+xml" href="/mark.svg"><link rel="stylesheet" href="/style.css">
+<script src="/icons.js" defer></script><script src="/citeproc.js" defer></script>
+<script src="/references.js" defer></script><script src="/app.js" defer></script></head>
+<body>
+<div id="app">
+ <div id="shade"></div>
+ <aside id="rail">
+   <div class="brand"><img src="/mark.svg" width="35" height="35" alt=""><strong>拾页</strong><small>SHIYE</small><button class="icon railX" data-act="rail" title="收起侧栏" data-ic="x"></button></div>
+   <div class="navTop">
+     <button class="solid wide" data-act="new"><i data-ic="plus"></i>新建草稿</button>
+     <button class="nav" data-act="search"><i data-ic="search"></i>搜索资料<kbd>Ctrl K</kbd></button>
+     <button class="nav" data-act="library"><i data-ic="books"></i>资料库<span class="end" data-ic="chev"></span></button>
+   </div>
+   <section class="stack draftStack"><h2>我的草稿</h2><div class="rScroll" id="drafts"></div></section>
+   <section class="stack fileStack"><h2><span id="fileLabel">参考资料</span><button title="导入资料" data-act="import" class="icon" data-ic="plus"></button></h2><div class="rScroll" id="files"></div>
+     <button class="addFile" data-act="import"><i data-ic="upload"></i>导入资料</button>
+   </section>
+   <div class="railFoot"><button data-act="help" class="local"><span class="light"></span>本地运行</button><div class="grow"></div><button data-ic="help" class="icon" title="使用帮助" data-act="help"></button><button data-ic="power" class="icon" title="退出拾页" data-act="quit"></button></div>
+ </aside>
+ <main>
+   <header id="toolbar">
+    <button class="icon" title="切换侧栏" data-act="rail" data-ic="rail"></button>
+    <div class="crumb">写作台</div><button class="saved" id="saved" data-act="save" title="立即保存 · Ctrl + S"></button><span class="grow"></span>
+    <button class="icon hideTiny" data-act="undo" title="撤销" data-ic="undo"></button><button class="icon hideTiny" data-act="redo" title="重做" data-ic="redo"></button>
+    <button class="icon" data-act="focus" title="切换专注模式" data-ic="expand" id="focusBtn"></button>
+    <span class="sep"></span><button class="outline" data-act="export" id="export"><i data-ic="download"></i>导出<i data-ic="down"></i></button>
+    <button class="icon deskX" data-ic="spark" title="关联原文" data-act="assistant"></button>
+    <div class="popover" id="exports" hidden>
+     <button data-act="docx"><i data-ic="doc"></i>导出 Word <small>.docx</small></button>
+     <button data-act="styles" aria-haspopup="dialog"><i data-ic="quote"></i>参考文献格式<small class="truncate" id="exportStyle"></small></button>
+     <button data-act="md"><i data-ic="file"></i>Markdown <small>.md</small></button>
+     <button data-act="copyDraft"><i data-ic="copy"></i>复制正文</button>
+    </div>
+   </header>
+   <div id="recovery" role="alert" hidden><span id="saveMessage"></span><button data-act="save">重试</button><button data-act="saveCopy">另存副本</button><button data-act="copyDraft">复制正文</button></div>
+   <section class="scrollPage" id="page">
+   <article>
+     <img class="cover" alt="清晨的北湾，候鸟飞过湿地" id="cover" src="/marsh.png" hidden>
+     <textarea class="title" disabled aria-label="草稿标题" id="title" maxlength="250" rows="1" placeholder="未命名草稿" spellcheck="false"></textarea>
+     <div class="sub"><span class="demo" id="demo" hidden>虚构示例</span><span id="count"></span><span class="dot"></span><button data-act="refs" id="citeCount"></button>
+      <button id="styleChip" data-act="styles" title="Word 参考文献格式" aria-haspopup="dialog"><i data-ic="quote"></i><span id="styleName" class="truncate">参考文献格式</span><i data-ic="down"></i></button>
+      <div class="grow"></div><button id="draftMore" data-act="draftMore" title="草稿操作" class="icon" data-ic="more"></button>
+     </div>
+     <div class="paper" id="paper">
+       <div class="writing" id="back" aria-hidden="true"></div>
+       <textarea class="writing" id="body" rows="5" spellcheck="false" disabled aria-label="草稿正文" maxlength="250000" placeholder="开始写作，或粘贴一段文字…"></textarea>
+     </div>
+     <div id="welcome" hidden></div>
+   </article></section>
+   <footer><button data-act="auto" id="linkStatus"></button><span class="grow"></span><button class="audit" data-act="audit" title="检查全文中带单位的数字"><i data-ic="verify"></i>全文核对</button></footer>
+ </main>
+ <section id="desk">
+   <div class="panelTitle"><i class="star" data-ic="spark"></i><h1>写作助手</h1><div class="grow"></div><button class="auto" data-act="toggle" title="根据选区或光标所在的段落查找原文" id="auto"><span>自动关联</span><b></b></button><button class="icon deskX" data-act="assistant" data-ic="x" title="收起助手"></button></div>
+   <div class="tabs"><button data-act="auto" id="autoTab">关联原文</button><button data-act="refs" id="refTab">已引用 <span>0</span></button><div class="grow"></div><button data-act="search" class="icon" title="手动搜索" data-ic="search"></button></div>
+   <div id="searchBox" hidden><div class="searchEntry"><i data-ic="search"></i><input id="query" aria-label="检索原文" placeholder="输入关键词或一句话" maxlength="350"><button class="icon" title="退出搜索" data-act="auto" data-ic="x"></button></div>
+    <div class="queryTools"><label><input type="checkbox" id="literal">精确短语</label><button data-act="scopeReset" id="scopeReset" hidden></button></div>
+   </div>
+   <div id="matches"><div class="loading">正在读取本地资料…</div></div>
+ </section>
+</div>
+<dialog id="modal"></dialog>
+<input id="picker" type="file" multiple accept=".pdf,.docx,.pptx,.txt,.md,.markdown" hidden>
+<div id="drag" hidden>松开以导入资料</div>
+<div id="toast" role="status" hidden></div>
+</body></html>
